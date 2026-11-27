@@ -1,29 +1,58 @@
 package tn.fss.livebid.client;
 
+import java.util.Objects;
+
 import javafx.application.Application;
-import javafx.geometry.Insets;
 import javafx.scene.Scene;
-import javafx.scene.control.Label;
-import javafx.scene.layout.StackPane;
 import javafx.stage.Stage;
 
+import tn.fss.livebid.client.ihm.VueConnexion;
+import tn.fss.livebid.client.ihm.VuePrincipale;
+import tn.fss.livebid.client.service.ServicesClient;
+
 /**
- * Application JavaFX du client LiveBid.
+ * Application JavaFX du client LiveBid (vendeurs ET enchérisseurs).
  *
- * <p>Pour l'instant, affiche seulement une fenêtre pour vérifier que JavaFX fonctionne.
- * Les écrans (connexion, marché, détail d'enchère) arrivent en phase 4. En attendant, le
- * client texte {@code ClientConsole} permet de tester RMI.</p>
+ * <p>Une seule fenêtre ; on change son contenu : écran de connexion, puis fenêtre principale.
+ * Si la session expire, retour à l'écran de connexion avec un message.</p>
  */
 public class ApplicationClient extends Application {
 
+    private ServicesClient services;
+    private Scene scene;
+
     @Override
     public void start(Stage fenetre) {
-        Label texte = new Label("LiveBid — client JavaFX (l'interface arrive en phase 4)");
-        StackPane racine = new StackPane(texte);
-        racine.setPadding(new Insets(24));
-        fenetre.setTitle("LiveBid");
-        fenetre.setScene(new Scene(racine, 520, 200));
+        services = new ServicesClient();
+        services.setSurSessionPerdue(this::afficherConnexion);
+
+        scene = new Scene(new VueConnexion(services, this::afficherPrincipale, null), 1180, 740);
+        scene.getStylesheets().add(Objects.requireNonNull(
+                getClass().getResource("/tn/fss/livebid/client/ihm/livebid.css")).toExternalForm());
+
+        fenetre.setTitle("LiveBid — enchères en temps réel");
+        fenetre.setMinWidth(900);
+        fenetre.setMinHeight(600);
+        fenetre.setScene(scene);
         fenetre.show();
+    }
+
+    private void afficherConnexion(String message) {
+        scene.setRoot(new VueConnexion(services, this::afficherPrincipale, message));
+        ((Stage) scene.getWindow()).setTitle("LiveBid — enchères en temps réel");
+    }
+
+    private void afficherPrincipale() {
+        scene.setRoot(new VuePrincipale(services));
+        ((Stage) scene.getWindow()).setTitle("LiveBid — " + services.pseudo());
+    }
+
+    /** Fermeture de la fenêtre : déconnexion propre (RMI + JMS). */
+    @Override
+    public void stop() {
+        if (services != null) {
+            services.close();
+        }
     }
 
     public static void main(String[] args) {

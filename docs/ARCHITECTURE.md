@@ -213,7 +213,7 @@ livebid/                                   POM parent, mvnw, scripts .cmd, READM
         ├── service/     ServicesClient       SEULE classe appelée par l'IHM ; travail hors thread JavaFX
         ├── etat/        MagasinEncheres, LigneEnchere, MagasinNotifications, EtatConnexion, HorlogeServeur
         └── ihm/         VueConnexion, VuePrincipale, VueMarche, VueDetailEnchere, DialogueNouvelleEnchere,
-                         PanneauNotifications, BarreEtat, composant/…   (phase 4)
+                         PanneauNotifications, BarreEtat, Formats, composant/{Voyant, ZoneToasts}
 ```
 
 **Règles de dépendance :** le client dépend de `commun`, le serveur dépend de `commun`, **le client ne dépend jamais du serveur**. L'IHM n'importe jamais `java.rmi` ni `jakarta.jms`. Les paquets `domaine` et `service` n'importent ni RMI ni JMS : `GestionnaireEncheres` ne connaît que l'interface `PublicateurEvenements`, ce qui permet de tester règles et verrous sans broker.
@@ -249,7 +249,7 @@ Aucun appel RMI sur le thread JavaFX (tâches `Task`), messages JMS remis au thr
 | 1 — Domaine et verrous ✅ | `Enchere`, `GestionnaireEncheres`, anti-sniping, clôture, réserve, tests de concurrence | Tous les tests passent, 50 répétitions |
 | 2 — RMI ✅ | Interface distante, DTO, exceptions, `ServiceEncheresImpl`, sessions, registre | Deux processus enchérissent l'un contre l'autre |
 | 3 — JMS + JNDI + clôture ✅ | `LocalisateurJndi`, `CodecMessages`, publication sur thread dédié, `MinuterieServeur`, abonné client | Tout le cœur fonctionne sans IHM |
-| 4 — IHM | Trois écrans, comptes à rebours, notifications, CSS | Scénario complet depuis l'IHM, 3 clients |
+| 4 — IHM ✅ | Trois écrans, comptes à rebours, notifications, CSS | Scénario complet depuis l'IHM, 3 clients |
 | 5 — Robustesse | Reconnexion broker + resynchronisation, serveur indisponible, battements de cœur, arrêt propre | Pannes testées une par une |
 | 6 — Avancé | Proxy bidding, graphique, filtres | Si dans les temps |
 | 7 — Campagne de tests | Checklist complète, deux machines si possible | Résultats honnêtes dans `docs/TESTING.md` |

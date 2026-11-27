@@ -1,0 +1,161 @@
+/* =============================================================================
+   LiveBid — feuille de style JavaFX
+   Couleurs définies une seule fois (« looked-up colors ») puis réutilisées.
+   ============================================================================= */
+
+.root {
+    -lb-fond: #f3f4f6;
+    -lb-surface: #ffffff;
+    -lb-bordure: #e5e7eb;
+    -lb-texte: #111827;
+    -lb-texte-doux: #6b7280;
+    -lb-accent: #2563eb;
+    -lb-accent-fonce: #1d4ed8;
+    -lb-succes: #16a34a;
+    -lb-alerte: #d97706;
+    -lb-erreur: #dc2626;
+
+    -fx-font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+    -fx-font-size: 13px;
+    -fx-base: #f8fafc;
+    -fx-accent: -lb-accent;
+    -fx-focus-color: -lb-accent;
+    -fx-background-color: -lb-fond;
+    -fx-text-base-color: -lb-texte;
+}
+
+.aide { -fx-text-fill: -lb-texte-doux; }
+.aide:invalide { -fx-text-fill: -lb-erreur; }
+.message-erreur { -fx-text-fill: -lb-erreur; }
+.titre-section { -fx-font-size: 16px; -fx-font-weight: bold; }
+
+/* ---------------------------------------------------------------- boutons */
+.button, .toggle-button { -fx-background-radius: 6; -fx-padding: 6 12; -fx-cursor: hand; }
+.bouton-principal {
+    -fx-background-color: -lb-accent;
+    -fx-text-fill: white;
+    -fx-font-weight: bold;
+}
+.bouton-principal:hover { -fx-background-color: -lb-accent-fonce; }
+.bouton-principal:disabled { -fx-opacity: 0.45; }
+
+/* ---------------------------------------------------------------- connexion */
+.vue-connexion {
+    -fx-background-color: linear-gradient(to bottom right, #1e3a8a, #2563eb);
+}
+.carte-connexion {
+    -fx-background-color: -lb-surface;
+    -fx-background-radius: 12;
+    -fx-padding: 28;
+    -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.25), 24, 0.2, 0, 6);
+}
+.logo-grand { -fx-font-size: 32px; -fx-font-weight: bold; -fx-text-fill: -lb-accent; }
+.sous-titre { -fx-font-size: 14px; -fx-text-fill: -lb-texte-doux; -fx-padding: 0 0 8 0; }
+
+/* ---------------------------------------------------------------- en-tête */
+.entete {
+    -fx-background-color: -lb-surface;
+    -fx-padding: 10 16;
+    -fx-border-color: transparent transparent -lb-bordure transparent;
+}
+.logo { -fx-font-size: 20px; -fx-font-weight: bold; -fx-text-fill: -lb-accent; }
+.utilisateur { -fx-font-weight: bold; }
+
+.voyant { -fx-alignment: center-left; }
+.pastille { -fx-fill: #9ca3af; }
+.pastille:connecte { -fx-fill: -lb-succes; }
+.pastille:en-cours { -fx-fill: -lb-alerte; }
+.pastille:deconnecte { -fx-fill: -lb-erreur; }
+
+/* ---------------------------------------------------------------- marché */
+.vue-marche { -fx-padding: 14; }
+.filtres .toggle-button { -fx-background-radius: 0; -fx-padding: 5 10; }
+.filtres .toggle-button:first-child { -fx-background-radius: 6 0 0 6; }
+.filtres .toggle-button:last-child { -fx-background-radius: 0 6 6 0; }
+.filtres .toggle-button:selected { -fx-background-color: -lb-accent; -fx-text-fill: white; }
+
+.list-view { -fx-background-color: transparent; -fx-padding: 0; }
+.list-view .list-cell { -fx-background-color: transparent; -fx-padding: 3 2; }
+.carte-enchere {
+    -fx-background-color: -lb-surface;
+    -fx-background-radius: 8;
+    -fx-border-color: -lb-bordure;
+    -fx-border-radius: 8;
+    -fx-padding: 10 12;
+}
+.list-cell:selected .carte-enchere { -fx-border-color: -lb-accent; -fx-border-width: 2; }
+.carte-enchere:terminee { -fx-opacity: 0.6; }
+.carte-titre { -fx-font-size: 14px; -fx-font-weight: bold; }
+.carte-prix { -fx-font-size: 16px; -fx-font-weight: bold; -fx-text-fill: -lb-accent; }
+.carte-temps { -fx-text-fill: -lb-texte-doux; -fx-font-family: "Consolas", monospace; }
+.carte-temps:urgent { -fx-text-fill: -lb-erreur; -fx-font-weight: bold; }
+
+.badge {
+    -fx-background-color: #e0e7ff;
+    -fx-text-fill: #3730a3;
+    -fx-background-radius: 10;
+    -fx-padding: 2 8;
+    -fx-font-size: 11px;
+    -fx-font-weight: bold;
+}
+.badge-prolongee { -fx-background-color: #fef3c7; -fx-text-fill: #92400e; }
+
+/* ---------------------------------------------------------------- détail */
+.vue-detail { -fx-padding: 14; }
+.detail-contenu {
+    -fx-background-color: -lb-surface;
+    -fx-background-radius: 10;
+    -fx-padding: 18;
+}
+.detail-titre { -fx-font-size: 22px; -fx-font-weight: bold; }
+.chiffres { -fx-padding: 6 0; }
+.detail-prix { -fx-font-size: 28px; -fx-font-weight: bold; -fx-text-fill: -lb-accent; }
+.detail-valeur { -fx-font-size: 18px; -fx-font-weight: bold; }
+.detail-temps { -fx-font-size: 22px; -fx-font-weight: bold; -fx-font-family: "Consolas", monospace; }
+.detail-temps:urgent { -fx-text-fill: -lb-erreur; }
+.zone-offre {
+    -fx-background-color: #f9fafb;
+    -fx-background-radius: 8;
+    -fx-border-color: -lb-bordure;
+    -fx-border-radius: 8;
+    -fx-padding: 12;
+}
+.retour:succes { -fx-text-fill: -lb-succes; -fx-font-weight: bold; }
+.retour:erreur { -fx-text-fill: -lb-erreur; -fx-font-weight: bold; }
+.chart-series-line { -fx-stroke: -lb-accent; }
+.chart-line-symbol { -fx-background-color: -lb-accent, white; }
+
+/* ---------------------------------------------------------------- alertes */
+.panneau-alertes {
+    -fx-background-color: -lb-surface;
+    -fx-padding: 14;
+    -fx-border-color: transparent transparent transparent -lb-bordure;
+}
+.alerte { -fx-padding: 6 8; -fx-background-radius: 6; -fx-border-width: 0 0 0 4; }
+.alerte-surencheri { -fx-border-color: -lb-alerte; -fx-background-color: #fffbeb; }
+.alerte-enchere-gagnee, .alerte-enchere-vendue { -fx-border-color: -lb-succes; -fx-background-color: #f0fdf4; }
+.alerte-enchere-invendue { -fx-border-color: #9ca3af; -fx-background-color: #f9fafb; }
+
+/* ---------------------------------------------------------------- toasts */
+.toast {
+    -fx-background-color: -lb-surface;
+    -fx-background-radius: 8;
+    -fx-padding: 10 14;
+    -fx-border-width: 0 0 0 5;
+    -fx-border-radius: 8;
+    -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.25), 14, 0.15, 0, 3);
+    -fx-cursor: hand;
+}
+.toast-titre { -fx-font-weight: bold; }
+.toast-info { -fx-border-color: -lb-accent; }
+.toast-succes { -fx-border-color: -lb-succes; }
+.toast-avertissement { -fx-border-color: -lb-alerte; }
+.toast-erreur { -fx-border-color: -lb-erreur; }
+
+/* ---------------------------------------------------------------- barre d'état */
+.barre-etat {
+    -fx-background-color: -lb-surface;
+    -fx-padding: 6 16;
+    -fx-border-color: -lb-bordure transparent transparent transparent;
+}
+.barre-etat .label { -fx-text-fill: -lb-texte-doux; -fx-font-size: 12px; }

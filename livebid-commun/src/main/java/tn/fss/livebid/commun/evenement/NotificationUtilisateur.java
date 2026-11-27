@@ -12,6 +12,8 @@ import java.math.BigDecimal;
  * @param montant          prix concerné (nouveau prix, prix final…), ou {@code null}
  * @param autreUtilisateur l'autre personne concernée (nouveau meneur, acheteur), ou {@code null}
  * @param heureServeur     heure du serveur à l'émission (ms)
+ * @param instanceServeur  démarrage du serveur qui a émis la notification (voir
+ *                         {@code InfosSession#instanceServeur})
  */
 public record NotificationUtilisateur(
         TypeNotification type,
@@ -20,7 +22,8 @@ public record NotificationUtilisateur(
         String titre,
         BigDecimal montant,
         String autreUtilisateur,
-        long heureServeur) {
+        long heureServeur,
+        String instanceServeur) {
 
     /** Texte lisible, à afficher tel quel à l'utilisateur. */
     public String message() {

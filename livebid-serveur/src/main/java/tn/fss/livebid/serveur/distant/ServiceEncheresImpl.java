@@ -47,17 +47,25 @@ public final class ServiceEncheresImpl implements ServiceEncheres {
     private final GestionnaireSessions sessions;
     private final Clock horloge;
 
-    public ServiceEncheresImpl(GestionnaireEncheres encheres, GestionnaireSessions sessions, Clock horloge) {
+    private final String instanceServeur;
+
+    /**
+     * @param instanceServeur identifiant de ce démarrage du serveur, transmis aux clients à la
+     *                        connexion (voir {@link InfosSession#instanceServeur()})
+     */
+    public ServiceEncheresImpl(GestionnaireEncheres encheres, GestionnaireSessions sessions, Clock horloge,
+                               String instanceServeur) {
         this.encheres = Objects.requireNonNull(encheres, "encheres");
         this.sessions = Objects.requireNonNull(sessions, "sessions");
         this.horloge = Objects.requireNonNull(horloge, "horloge");
+        this.instanceServeur = Objects.requireNonNull(instanceServeur, "instanceServeur");
     }
 
     @Override
     public InfosSession connecter(String pseudo) throws ValidationException, PseudoDejaUtiliseException {
         String jeton = sessions.ouvrirSession(pseudo);
         JOURNAL.info(() -> "Connexion de « " + pseudo + " » depuis " + origine());
-        return new InfosSession(jeton, pseudo, horloge.millis());
+        return new InfosSession(jeton, pseudo, horloge.millis(), instanceServeur);
     }
 
     @Override

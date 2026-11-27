@@ -53,7 +53,7 @@ class CodecMessagesTest {
     @DisplayName("Notification : aller-retour et message lisible")
     void notification() throws Exception {
         NotificationUtilisateur avant = new NotificationUtilisateur(TypeNotification.SURENCHERI, "bob", 7,
-                "Vélo de route", new BigDecimal("110"), "carol", 333L);
+                "Vélo de route", new BigDecimal("110"), "carol", 333L, "instance-1");
         ActiveMQMapMessage message = new ActiveMQMapMessage();
         CodecMessages.remplir(message, avant);
         NotificationUtilisateur apres = CodecMessages.decoderNotification(message);

@@ -81,15 +81,28 @@ public final class PublicateurJms implements PublicateurEvenements, AutoCloseabl
     private MessageProducer producteurTopic;
     private MessageProducer producteurQueues;
 
+    /** Durée de vie d'une notification dans le broker : au-delà, elle est jetée (hygiène). */
+    private static final Duration DUREE_VIE_NOTIFICATION = Duration.ofHours(24);
+
+    private final String instanceServeur;
+
+    /** Avec un identifiant d'instance tiré au hasard (tests). */
+    public PublicateurJms(LocalisateurJndi jndi, Clock horloge, Duration delaiNouvelEssai) {
+        this(jndi, horloge, delaiNouvelEssai, java.util.UUID.randomUUID().toString());
+    }
+
     /**
      * @param jndi             accès aux ressources JMS (utilisé uniquement par le thread dédié)
      * @param horloge          horloge du serveur (heure inscrite dans les messages)
      * @param delaiNouvelEssai attente entre deux tentatives si le broker est injoignable
+     * @param instanceServeur  identifiant de ce démarrage du serveur, inscrit dans chaque
+     *                         notification (les clients ignorent celles d'un démarrage précédent)
      */
-    public PublicateurJms(LocalisateurJndi jndi, Clock horloge, Duration delaiNouvelEssai) {
+    public PublicateurJms(LocalisateurJndi jndi, Clock horloge, Duration delaiNouvelEssai, String instanceServeur) {
         this.jndi = Objects.requireNonNull(jndi, "jndi");
         this.horloge = Objects.requireNonNull(horloge, "horloge");
         this.delaiNouvelEssai = Objects.requireNonNull(delaiNouvelEssai, "delaiNouvelEssai");
+        this.instanceServeur = Objects.requireNonNull(instanceServeur, "instanceServeur");
         fil.execute(this::connecterAvecNouveauxEssais); // première tâche de la file
     }
 
@@ -113,7 +126,7 @@ public final class PublicateurJms implements PublicateurEvenements, AutoCloseabl
                 ConvertisseurDto.offre(derniere), resultat.prolongee(), null, false, maintenant);
         NotificationUtilisateur surencheri = resultat.ancienMeneur() == null ? null
                 : new NotificationUtilisateur(TypeNotification.SURENCHERI, resultat.ancienMeneur(), apres.id(),
-                        apres.titre(), apres.prixActuel(), resultat.encherisseur(), maintenant);
+                        apres.titre(), apres.prixActuel(), resultat.encherisseur(), maintenant, instanceServeur);
         fil.execute(() -> {
             envoyerSurTopic(e);
             if (surencheri != null) {
@@ -132,11 +145,11 @@ public final class PublicateurJms implements PublicateurEvenements, AutoCloseabl
         List<NotificationUtilisateur> notifications = resultat.vendue()
                 ? List.of(
                         new NotificationUtilisateur(TypeNotification.ENCHERE_GAGNEE, resultat.gagnant(), apres.id(),
-                                apres.titre(), resultat.prixFinal(), apres.vendeur(), maintenant),
+                                apres.titre(), resultat.prixFinal(), apres.vendeur(), maintenant, instanceServeur),
                         new NotificationUtilisateur(TypeNotification.ENCHERE_VENDUE, apres.vendeur(), apres.id(),
-                                apres.titre(), resultat.prixFinal(), resultat.gagnant(), maintenant))
+                                apres.titre(), resultat.prixFinal(), resultat.gagnant(), maintenant, instanceServeur))
                 : List.of(new NotificationUtilisateur(TypeNotification.ENCHERE_INVENDUE, apres.vendeur(),
-                        apres.id(), apres.titre(), resultat.prixFinal(), null, maintenant));
+                        apres.id(), apres.titre(), resultat.prixFinal(), null, maintenant, instanceServeur));
         fil.execute(() -> {
             envoyerSurTopic(e);
             notifications.forEach(this::envoyerDansQueue);
@@ -154,6 +167,7 @@ public final class PublicateurJms implements PublicateurEvenements, AutoCloseabl
                 producteurTopic.setDeliveryMode(DeliveryMode.NON_PERSISTENT);   // prix en direct : périmé vite
                 producteurQueues = session.createProducer(null);                 // destination choisie à l'envoi
                 producteurQueues.setDeliveryMode(DeliveryMode.PERSISTENT);       // notifications : à ne pas perdre
+                producteurQueues.setTimeToLive(DUREE_VIE_NOTIFICATION.toMillis()); // mais pas éternelles
                 connexion.start();
                 JOURNAL.info("Connecté au broker JMS : publication des événements active.");
                 return;

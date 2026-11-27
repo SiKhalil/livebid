@@ -131,7 +131,7 @@ public final class ClientConsole {
                 pseudo = session.pseudo();
                 decalageHorloge = session.heureServeur() - System.currentTimeMillis();
                 System.out.println("✓ Connecté en tant que " + session.pseudo());
-                abonnerJms(session.pseudo());                            // JMS : direct + notifications
+                abonnerJms(session.pseudo(), session.instanceServeur());                            // JMS : direct + notifications
             }
             case "lister" -> {
                 var encheres = passerelle.listerEncheres();
@@ -179,7 +179,7 @@ public final class ClientConsole {
     }
 
     /** S'abonne au Topic public et à sa Queue privée. Sans broker, le client reste utilisable via RMI. */
-    private void abonnerJms(String pseudo) {
+    private void abonnerJms(String pseudo, String instanceServeur) {
         try {
             abonne = new AbonneEvenements(new LocalisateurJndi(urlBroker), pseudo, new AbonneEvenements.Ecouteur() {
                 @Override
@@ -196,7 +196,7 @@ public final class ClientConsole {
                 public void connexionBroker(boolean connecte) {
                     afficherAsynchrone(connecte ? "[broker] connexion rétablie" : "[broker] connexion perdue…");
                 }
-            });
+            }, instanceServeur);
             abonne.demarrer();
             System.out.println("✓ Abonné aux événements en direct (JMS)");
         } catch (JMSException | NamingException e) {

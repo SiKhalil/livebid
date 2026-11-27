@@ -83,6 +83,9 @@ Le serveur démarre même si le broker n'est pas lancé : les enchères fonction
 | Serveur arrêté | Détecté par le signe de vie (≤ 10 s) : voyant RMI rouge, bouton « Enchérir » désactivé ; reprise automatique à son retour |
 | Serveur redémarré (état perdu) | Retour à l'écran de connexion avec un message clair |
 | Client fermé brutalement | Sa session expire après 30 s ; ses notifications l'attendent dans sa Queue persistante |
+| Serveur bloqué (ne répond plus) | Chaque appel abandonne après 15 s ; la fermeture de l'application rend la main en 3 s |
+
+**Charge mesurée** : 50 clients × 100 offres = 5000 offres en 1,8 s, aucune erreur, et chaque observateur JMS reçoit tous les événements dans l'ordre (détails dans `docs/TESTING.md`).
 
 Détail des tests (automatiques et réels) : [docs/TESTING.md](docs/TESTING.md).
 
@@ -105,7 +108,8 @@ Détail des tests (automatiques et réels) : [docs/TESTING.md](docs/TESTING.md).
 | 4 — Interface JavaFX (connexion, marché, détail, création, alertes) | ✅ |
 | 5 — Robustesse : détection des pannes, reprises automatiques, messages clairs | ✅ |
 | 6 — Enchère automatique (maximum secret, duels, sous le même verrou) | ✅ |
-| 7 — Campagne de tests finale | à venir |
+| 7 — Campagne de tests (charge, mode réseau, délais de garde) | ✅ — reste : test sur deux PC et test manuel de l'IHM |
+| 8 — Vidéo | à venir |
 
 ## Équipe
 

@@ -162,7 +162,8 @@ public final class OutilScenarioPannes extends Application {
     }
 
     private static boolean portOuvert(int port) {
-        try (Socket s = new Socket("localhost", port)) {
+        try {
+            new Socket("localhost", port).close();
             return true;
         } catch (Exception e) {
             return false;

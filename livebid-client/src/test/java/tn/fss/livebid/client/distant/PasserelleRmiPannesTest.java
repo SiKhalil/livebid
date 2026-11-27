@@ -46,7 +46,7 @@ class PasserelleRmiPannesTest {
         public InfosSession connecter(String pseudo) {
             String jeton = UUID.randomUUID().toString();
             jetons.add(jeton);
-            return new InfosSession(jeton, pseudo, System.currentTimeMillis());
+            return new InfosSession(jeton, pseudo, System.currentTimeMillis(), "instance-factice");
         }
 
         @Override

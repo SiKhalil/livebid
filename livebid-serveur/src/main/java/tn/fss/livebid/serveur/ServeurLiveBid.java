@@ -8,6 +8,7 @@ import java.rmi.registry.Registry;
 import java.rmi.server.UnicastRemoteObject;
 import java.time.Clock;
 import java.time.Duration;
+import java.util.UUID;
 import java.util.concurrent.CountDownLatch;
 import java.util.logging.Logger;
 
@@ -57,11 +58,22 @@ public final class ServeurLiveBid implements AutoCloseable {
     private final MinuterieServeur minuterie;
     private Registry registre;
 
+    /** Avec un identifiant d'instance tiré au hasard (tests). */
     public ServeurLiveBid(ConfigServeur config, Clock horloge, PublicateurEvenements publicateur) {
+        this(config, horloge, publicateur, UUID.randomUUID().toString());
+    }
+
+    /**
+     * @param instanceServeur identifiant de CE démarrage : il permet aux clients d'ignorer les
+     *                        notifications persistantes laissées dans le broker par un démarrage
+     *                        précédent (dont les enchères n'existent plus)
+     */
+    public ServeurLiveBid(ConfigServeur config, Clock horloge, PublicateurEvenements publicateur,
+                          String instanceServeur) {
         this.config = config;
         GestionnaireEncheres encheres = new GestionnaireEncheres(horloge, config.parametres(), publicateur);
         GestionnaireSessions sessions = new GestionnaireSessions(horloge, config.expirationSession());
-        this.service = new ServiceEncheresImpl(encheres, sessions, horloge);
+        this.service = new ServiceEncheresImpl(encheres, sessions, horloge, instanceServeur);
         this.minuterie = new MinuterieServeur(encheres, sessions, config.periodeCloture(), config.periodeSessions());
     }
 
@@ -105,13 +117,14 @@ public final class ServeurLiveBid implements AutoCloseable {
     public static void main(String[] args) {
         ConfigServeur config = ConfigServeur.depuisProprietesSysteme();
         Clock horloge = Clock.systemUTC();
+        String instance = UUID.randomUUID().toString(); // identifie ce démarrage du serveur
 
         // JMS : le broker est trouvé par JNDI (jndi.properties). -Dlivebid.jms=false pour s'en passer.
         PublicateurJms publicateurJms = null;
         PublicateurEvenements publicateur = PublicateurEvenements.AUCUN;
         if (Boolean.parseBoolean(System.getProperty("livebid.jms", "true"))) {
             try {
-                publicateurJms = new PublicateurJms(new LocalisateurJndi(), horloge, Duration.ofSeconds(5));
+                publicateurJms = new PublicateurJms(new LocalisateurJndi(), horloge, Duration.ofSeconds(5), instance);
                 publicateur = publicateurJms;
             } catch (NamingException e) {
                 System.err.println("Configuration JNDI invalide (jndi.properties) : " + e.getMessage());
@@ -121,7 +134,7 @@ public final class ServeurLiveBid implements AutoCloseable {
             JOURNAL.warning("JMS désactivé (-Dlivebid.jms=false) : aucun événement ne sera diffusé.");
         }
 
-        ServeurLiveBid serveur = new ServeurLiveBid(config, horloge, publicateur);
+        ServeurLiveBid serveur = new ServeurLiveBid(config, horloge, publicateur, instance);
         try {
             serveur.demarrer();
         } catch (RemoteException e) {

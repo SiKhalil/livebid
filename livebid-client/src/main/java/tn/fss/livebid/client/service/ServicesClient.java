@@ -138,7 +138,8 @@ public final class ServicesClient implements AutoCloseable {
                 }
 
                 updateMessage("Abonnement aux événements en direct (JMS)…");
-                AbonneEvenements a = new AbonneEvenements(new LocalisateurJndi(urlBroker), session.pseudo(), ecouteur);
+                AbonneEvenements a = new AbonneEvenements(new LocalisateurJndi(urlBroker), session.pseudo(), ecouteur,
+                        session.instanceServeur());
                 String erreurJms = null;
                 try {
                     a.demarrer();
@@ -176,7 +177,7 @@ public final class ServicesClient implements AutoCloseable {
                     : "Connecté, mais le broker JMS est injoignable : nouvel essai toutes les 10 s.");
             if (c.erreurJms() != null) {
                 JOURNAL.warning(() -> "JMS indisponible : " + c.erreurJms());
-                planifierReessaiJms(c.session().pseudo(), urlBroker, ecouteur);
+                planifierReessaiJms(c.session().pseudo(), c.session().instanceServeur(), urlBroker, ecouteur);
             }
             succes.run();
         });
@@ -226,11 +227,12 @@ public final class ServicesClient implements AutoCloseable {
      * Le broker était absent à la connexion : on réessaie de s'abonner toutes les 10 s, sur un
      * thread à part. Dès que ça marche, le direct démarre et l'état est resynchronisé.
      */
-    private void planifierReessaiJms(String pseudoSession, String urlBroker, AbonneEvenements.Ecouteur ecouteur) {
+    private void planifierReessaiJms(String pseudoSession, String instanceServeur, String urlBroker,
+                                     AbonneEvenements.Ecouteur ecouteur) {
         reessaiJms = minuterie.scheduleWithFixedDelay(() -> {
             AbonneEvenements candidat;
             try {
-                candidat = new AbonneEvenements(new LocalisateurJndi(urlBroker), pseudoSession, ecouteur);
+                candidat = new AbonneEvenements(new LocalisateurJndi(urlBroker), pseudoSession, ecouteur, instanceServeur);
                 candidat.demarrer();
             } catch (JMSException | NamingException e) {
                 return; // toujours absent : prochain essai dans 10 s

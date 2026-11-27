@@ -120,6 +120,7 @@ public final class CodecMessages {
         m.setString("montant", texte(n.montant()));
         m.setString("autreUtilisateur", n.autreUtilisateur());
         m.setLong("heureServeur", n.heureServeur());
+        m.setString("instanceServeur", n.instanceServeur());
     }
 
     public static NotificationUtilisateur decoderNotification(MapMessage m) throws JMSException {
@@ -130,7 +131,8 @@ public final class CodecMessages {
                 m.getString("titre"),
                 montant(m.getString("montant")),
                 m.getString("autreUtilisateur"),
-                m.getLong("heureServeur"));
+                m.getLong("heureServeur"),
+                m.getString("instanceServeur"));
     }
 
     // ------------------------------------------------------------------ outils

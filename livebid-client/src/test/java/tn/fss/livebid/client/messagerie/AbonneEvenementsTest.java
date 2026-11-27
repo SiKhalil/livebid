@@ -101,8 +101,30 @@ class AbonneEvenementsTest {
     }
 
     private static NotificationUtilisateur surencheri(String destinataire) {
+        return surencheri(destinataire, "instance-actuelle");
+    }
+
+    private static NotificationUtilisateur surencheri(String destinataire, String instance) {
         return new NotificationUtilisateur(TypeNotification.SURENCHERI, destinataire, 1, "Vélo",
-                new BigDecimal("105"), "carol", 1L);
+                new BigDecimal("105"), "carol", 1L, instance);
+    }
+
+    @Test
+    @DisplayName("Notifications d'un démarrage PRÉCÉDENT du serveur : retirées de la Queue mais ignorées")
+    void notificationsAnciennesIgnorees() throws Exception {
+        LocalisateurJndi jndi = new LocalisateurJndi(url);
+        // Restes d'un ancien démarrage, puis une notification du démarrage actuel
+        producteur.send(jndi.queueUtilisateur("bob"), CodecMessages.encoder(session, surencheri("bob", "ancienne")));
+        producteur.send(jndi.queueUtilisateur("bob"), CodecMessages.encoder(session, surencheri("bob", "ancienne")));
+        producteur.send(jndi.queueUtilisateur("bob"), CodecMessages.encoder(session, surencheri("bob", "instance-actuelle")));
+
+        Collecteur collecteur = new Collecteur(1);
+        abonne = new AbonneEvenements(new LocalisateurJndi(url), "bob", collecteur, "instance-actuelle");
+        abonne.demarrer();
+        assertTrue(collecteur.attendus.await(10, TimeUnit.SECONDS), "notification actuelle non reçue");
+        Thread.sleep(300);
+        assertEquals(1, collecteur.notifications.size());
+        assertEquals("instance-actuelle", collecteur.notifications.getFirst().instanceServeur());
     }
 
     @Test

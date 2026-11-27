@@ -56,12 +56,26 @@ public final class AbonneEvenements implements AutoCloseable {
     private final LocalisateurJndi jndi;
     private final String pseudo;
     private final Ecouteur ecouteur;
+    private final String instanceServeur;
     private Connection connexion;
 
+    /** Sans filtrage des notifications par instance du serveur. */
     public AbonneEvenements(LocalisateurJndi jndi, String pseudo, Ecouteur ecouteur) {
+        this(jndi, pseudo, ecouteur, null);
+    }
+
+    /**
+     * @param instanceServeur démarrage du serveur auquel on est connecté
+     *                        ({@code InfosSession.instanceServeur()}). Les notifications restées
+     *                        dans la Queue depuis un démarrage PRÉCÉDENT concernent des enchères
+     *                        qui n'existent plus : elles sont consommées (donc retirées) mais
+     *                        ignorées. {@code null} = pas de filtrage.
+     */
+    public AbonneEvenements(LocalisateurJndi jndi, String pseudo, Ecouteur ecouteur, String instanceServeur) {
         this.jndi = Objects.requireNonNull(jndi, "jndi");
         this.pseudo = Objects.requireNonNull(pseudo, "pseudo");
         this.ecouteur = Objects.requireNonNull(ecouteur, "ecouteur");
+        this.instanceServeur = instanceServeur;
     }
 
     /**
@@ -120,7 +134,12 @@ public final class AbonneEvenements implements AutoCloseable {
     private void surNotification(Message message) {
         try {
             if (message instanceof MapMessage map) {
-                ecouteur.notificationRecue(CodecMessages.decoderNotification(map));
+                NotificationUtilisateur notification = CodecMessages.decoderNotification(map);
+                if (instanceServeur != null && !instanceServeur.equals(notification.instanceServeur())) {
+                    JOURNAL.fine(() -> "Notification d'un démarrage précédent du serveur ignorée : " + notification);
+                    return;
+                }
+                ecouteur.notificationRecue(notification);
             }
         } catch (JMSException | RuntimeException e) {
             JOURNAL.log(Level.WARNING, "Notification illisible ignorée", e);

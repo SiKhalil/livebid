@@ -3,7 +3,13 @@
 > Mini-projet **Développement d'applications réparties** — LSI3, Faculté des Sciences de Sfax, 2026–2027
 > Technologies réparties : **RMI · JMS (ActiveMQ) · JNDI** — Interface : **JavaFX**
 
-🚧 *Projet en cours de développement — ce README est complété au fil des phases.*
+## Démarrage rapide
+
+```powershell
+.\demo.cmd
+```
+
+Compile le projet, démarre le broker ActiveMQ et le serveur, puis ouvre 3 clients JavaFX : connectez-les avec trois pseudos différents (`alice`, `bob`, `carol`). Le dossier d'ActiveMQ est lu dans la variable `ACTIVEMQ_HOME` (voir [Prérequis](#prérequis)).
 
 ## Le projet
 
@@ -32,12 +38,30 @@ Vous fixez un **maximum secret**. Chaque fois que quelqu'un vous dépasse, le se
 | **JMS — Queue** | Notifications privées et persistantes par utilisateur : surenchéri, gagné, vendu |
 | **JNDI** | Recherche par nom de la ConnectionFactory, du Topic et des Queues (`jndi.properties`) |
 
-Détails complets : [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+```mermaid
+flowchart LR
+    C1[Client JavaFX<br/>alice] -- "RMI : connecter, créer, enchérir" --> S[Serveur LiveBid<br/>registre RMI :1099<br/>verrou par enchère]
+    C2[Client JavaFX<br/>bob] -- RMI --> S
+    S -- "JMS : publier" --> B[(Broker ActiveMQ<br/>:61616)]
+    B -- "Topic : prix en direct" --> C1
+    B -- "Topic" --> C2
+    B -- "Queue privée : surenchéri, gagné, vendu" --> C2
+```
+
+*JNDI : clients et serveur trouvent la fabrique de connexions et les destinations par leur nom (`jndi.properties`).*
+
+| Document | Contenu |
+|---|---|
+| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Architecture, flux de communication, concurrence, choix techniques |
+| [docs/TESTING.md](docs/TESTING.md) | 250 tests automatiques, essais réels, charge, pannes, limites |
+| [docs/SOUTENANCE.md](docs/SOUTENANCE.md) | Questions-réponses de soutenance, code à montrer |
+| [docs/VIDEO.md](docs/VIDEO.md) | Script de la vidéo de présentation |
 
 ## Prérequis
 
 - **JDK 25** (JDK ≥ 17 pour ActiveMQ 6, ≥ 23 pour JavaFX 25)
-- **Apache ActiveMQ Classic 6.3.3** — <https://activemq.apache.org/components/classic/download>
+- **Apache ActiveMQ Classic 6.3.3** — <https://activemq.apache.org/components/classic/download> ; pour `demo.cmd`, indiquer son dossier :
+  `setx ACTIVEMQ_HOME "C:\chemin\vers\apache-activemq-6.3.3"` (sinon : `Téléchargements\apache-activemq-6.3.3-bin\apache-activemq-6.3.3`)
 - Maven n'est **pas** nécessaire : le projet fournit le wrapper `mvnw`
 
 ## Compilation et tests
@@ -48,7 +72,7 @@ Détails complets : [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ## Lancement
 
-Chaque composant tourne dans **son propre processus** (un terminal chacun), depuis la racine du projet :
+Sans `demo.cmd`, chaque composant se lance dans **son propre processus** (un terminal chacun), depuis la racine du projet :
 
 | Ordre | Composant | Commande |
 |---|---|---|
@@ -72,7 +96,7 @@ Le serveur démarre même si le broker n'est pas lancé : les enchères fonction
 .\client-console.cmd 192.168.1.10
 ```
 
-(Autoriser les ports 1099 et 1100 dans le pare-feu Windows de la machine serveur.)
+Dans le client JavaFX, saisir cette adresse dans le champ « Serveur ». Autoriser les ports **1099, 1100 et 61616** dans le pare-feu Windows de la machine serveur (procédure dans [docs/TESTING.md](docs/TESTING.md)).
 
 ## Tolérance aux pannes
 
@@ -109,7 +133,7 @@ Détail des tests (automatiques et réels) : [docs/TESTING.md](docs/TESTING.md).
 | 5 — Robustesse : détection des pannes, reprises automatiques, messages clairs | ✅ |
 | 6 — Enchère automatique (maximum secret, duels, sous le même verrou) | ✅ |
 | 7 — Campagne de tests (charge, mode réseau, délais de garde) | ✅ — reste : test sur deux PC et test manuel de l'IHM |
-| 8 — Vidéo | à venir |
+| 8 — Documentation, démo en une commande, script vidéo | ✅ — reste : enregistrer la vidéo |
 
 ## Équipe
 

@@ -2,6 +2,7 @@ package tn.fss.livebid.serveur.domaine;
 
 import java.math.BigDecimal;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Photo <b>cohérente</b> et immuable de l'état d'une enchère à un instant donné.
@@ -18,6 +19,8 @@ import java.util.List;
  * @param meneur     meilleur enchérisseur, ou {@code null}
  * @param version    numéro incrémenté à chaque changement ; les clients ignorent les
  *                   événements dont la version n'est pas plus récente que la leur
+ * @param maximaAuto maximums SECRETS des enchères automatiques (pseudo → maximum) ; jamais
+ *                   diffusés : chaque utilisateur ne reçoit que le sien
  */
 public record EtatEnchere(
         long id,
@@ -34,7 +37,8 @@ public record EtatEnchere(
         long fin,
         StatutEnchere statut,
         int nombreProlongations,
-        long version) {
+        long version,
+        Map<String, BigDecimal> maximaAuto) {
 
     /** {@code true} si aucun prix de réserve n'a été fixé, ou s'il est atteint. */
     public boolean reserveAtteinte() {

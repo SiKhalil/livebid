@@ -8,6 +8,7 @@ import java.util.List;
 import tn.fss.livebid.commun.dto.DemandeNouvelleEnchere;
 import tn.fss.livebid.commun.dto.DetailsEnchere;
 import tn.fss.livebid.commun.dto.InfosSession;
+import tn.fss.livebid.commun.dto.RecuEnchereAuto;
 import tn.fss.livebid.commun.dto.RecuOffre;
 import tn.fss.livebid.commun.dto.ResumeEnchere;
 import tn.fss.livebid.commun.exception.EnchereIntrouvableException;
@@ -81,6 +82,18 @@ public interface ServiceEncheres extends Remote {
      * nouveau minimum.
      */
     RecuOffre placerOffre(String jeton, long idEnchere, BigDecimal montant)
+            throws RemoteException, SessionInvalideException, EnchereIntrouvableException,
+                   OffreRefuseeException;
+
+    /**
+     * Active (ou relève) une <b>enchère automatique</b> : le serveur enchérira pour l'utilisateur
+     * du minimum nécessaire, chaque fois qu'il est dépassé, sans jamais dépasser ce maximum.
+     * Le maximum reste secret. Si l'utilisateur n'est pas en tête, le serveur enchérit
+     * immédiatement pour lui.
+     *
+     * @param maximum montant maximum que l'utilisateur accepte de payer
+     */
+    RecuEnchereAuto definirEnchereAuto(String jeton, long idEnchere, BigDecimal maximum)
             throws RemoteException, SessionInvalideException, EnchereIntrouvableException,
                    OffreRefuseeException;
 }

@@ -69,6 +69,7 @@ public final class CodecMessages {
             m.setString("offre.encherisseur", e.derniereOffre().encherisseur());
             m.setString("offre.montant", texte(e.derniereOffre().montant()));
             m.setLong("offre.horodatage", e.derniereOffre().horodatage());
+            m.setBoolean("offre.automatique", e.derniereOffre().automatique());
         }
         m.setBoolean("prolongee", e.prolongee());
         m.setString("gagnant", e.gagnant());
@@ -94,7 +95,7 @@ public final class CodecMessages {
                 m.getLong("version"));
         VueOffre offre = m.itemExists("offre.montant")
                 ? new VueOffre(m.getString("offre.encherisseur"), montant(m.getString("offre.montant")),
-                        m.getLong("offre.horodatage"))
+                        m.getLong("offre.horodatage"), m.getBoolean("offre.automatique"))
                 : null;
         return new EvenementEnchere(
                 TypeEvenement.valueOf(m.getStringProperty(Destinations.PROP_TYPE)),

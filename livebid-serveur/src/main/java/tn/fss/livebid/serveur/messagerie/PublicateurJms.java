@@ -19,7 +19,6 @@ import jakarta.jms.MessageProducer;
 import jakarta.jms.Session;
 
 import tn.fss.livebid.commun.dto.ResumeEnchere;
-import tn.fss.livebid.commun.dto.VueOffre;
 import tn.fss.livebid.commun.evenement.EvenementEnchere;
 import tn.fss.livebid.commun.evenement.NotificationUtilisateur;
 import tn.fss.livebid.commun.evenement.TypeEvenement;
@@ -111,8 +110,7 @@ public final class PublicateurJms implements PublicateurEvenements, AutoCloseabl
         Offre derniere = apres.offres().getLast();
         long maintenant = horloge.millis();
         EvenementEnchere e = new EvenementEnchere(TypeEvenement.OFFRE_PLACEE, ConvertisseurDto.resume(apres),
-                new VueOffre(derniere.encherisseur(), derniere.montant(), derniere.horodatage()),
-                resultat.prolongee(), null, false, maintenant);
+                ConvertisseurDto.offre(derniere), resultat.prolongee(), null, false, maintenant);
         NotificationUtilisateur surencheri = resultat.ancienMeneur() == null ? null
                 : new NotificationUtilisateur(TypeNotification.SURENCHERI, resultat.ancienMeneur(), apres.id(),
                         apres.titre(), apres.prixActuel(), resultat.encherisseur(), maintenant);

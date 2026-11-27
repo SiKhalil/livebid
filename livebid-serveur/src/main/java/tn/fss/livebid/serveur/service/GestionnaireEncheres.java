@@ -116,27 +116,63 @@ public final class GestionnaireEncheres {
     }
 
     /**
-     * Place une offre : vérification + mise à jour + annonce, en <b>une seule étape atomique</b>.
+     * Place une offre et renvoie le résultat de CETTE offre (voir {@link #placerOffreAvecReponses}).
      *
      * @throws EnchereIntrouvableException si l'enchère n'existe pas
      * @throws OffreRefuseeException       si l'offre est refusée (rien n'a changé)
      */
     public ResultatOffre placerOffre(String encherisseur, long idEnchere, BigDecimal montant)
             throws EnchereIntrouvableException, OffreRefuseeException {
+        return placerOffreAvecReponses(encherisseur, idEnchere, montant).getFirst();
+    }
+
+    /**
+     * Place une offre : vérification + mise à jour + réponses des enchères automatiques +
+     * annonces, en <b>une seule étape atomique</b>.
+     *
+     * @return l'offre demandée (en premier), puis les offres automatiques qu'elle a déclenchées
+     * @throws EnchereIntrouvableException si l'enchère n'existe pas
+     * @throws OffreRefuseeException       si l'offre est refusée (rien n'a changé)
+     */
+    public List<ResultatOffre> placerOffreAvecReponses(String encherisseur, long idEnchere, BigDecimal montant)
+            throws EnchereIntrouvableException, OffreRefuseeException {
         Objects.requireNonNull(encherisseur, "encherisseur");
-        // Contrôle du montant seul : ne touche à aucun état partagé, donc hors verrou
-        if (montant == null || montant.signum() <= 0 || decimales(montant) > DECIMALES_MAX) {
-            throw new OffreRefuseeException(RaisonRefus.MONTANT_INVALIDE, null,
-                    "Montant invalide : nombre positif avec au plus 3 décimales.");
-        }
+        verifierMontant(montant, "Montant invalide : nombre positif avec au plus 3 décimales.");
         Enchere enchere = trouver(idEnchere);
 
         synchronized (enchere) {                    // ── début de la section critique ──
             long maintenant = horloge.millis();      // heure lue SOUS le verrou
-            ResultatOffre resultat = enchere.appliquerOffre(encherisseur, montant, maintenant, parametres);
-            publicateur.offrePlacee(resultat);       // mise en file seulement : ordre garanti
-            return resultat;
+            List<ResultatOffre> resultats = enchere.appliquerOffre(encherisseur, montant, maintenant, parametres);
+            resultats.forEach(publicateur::offrePlacee); // mise en file seulement : ordre garanti
+            return resultats;
         }                                            // ── fin : verrou rendu, même en cas d'exception ──
+    }
+
+    /**
+     * Inscrit (ou relève) une enchère automatique, puis laisse les enchères automatiques
+     * répondre — dans la même section critique que les offres manuelles.
+     *
+     * @return l'état de l'enchère après l'opération
+     */
+    public EtatEnchere definirEnchereAuto(String pseudo, long idEnchere, BigDecimal maximum)
+            throws EnchereIntrouvableException, OffreRefuseeException {
+        Objects.requireNonNull(pseudo, "pseudo");
+        verifierMontant(maximum, "Maximum invalide : nombre positif avec au plus 3 décimales.");
+        Enchere enchere = trouver(idEnchere);
+
+        synchronized (enchere) {
+            long maintenant = horloge.millis();
+            List<ResultatOffre> resultats = enchere.definirEnchereAuto(pseudo, maximum, maintenant, parametres);
+            resultats.forEach(publicateur::offrePlacee);
+            return enchere.etat();
+        }
+    }
+
+    /** Contrôle d'un montant seul : ne touche à aucun état partagé, donc hors verrou. */
+    private static void verifierMontant(BigDecimal montant, String message) throws OffreRefuseeException {
+        if (montant == null || montant.signum() <= 0 || decimales(montant) > DECIMALES_MAX) {
+            throw new OffreRefuseeException(RaisonRefus.MONTANT_INVALIDE, null, message);
+        }
     }
 
     /**

@@ -28,7 +28,7 @@ LiveBid est une salle des ventes répartie : plusieurs utilisateurs, chacun sur 
 | Prix de réserve | Faible | Faible | Sujet | Faible | ✅ Petit |
 | Tests automatiques de concurrence | Faible-moyenne | **Très élevé : une preuve, pas une affirmation** | Qualité technique, entretien | Faible | ✅ Cœur |
 | Reprise après panne du broker / serveur | Moyenne | Élevé | Qualité technique, entretien | Moyenne | ✅ Phase 5 |
-| Enchère automatique (proxy) | Moyenne | Élevé | Sujet 2 → 3 | Moyenne | 🟡 Si dans les temps |
+| Enchère automatique (proxy) | Moyenne | Élevé | Sujet 2 → 3 | Moyenne | ✅ Phase 6 |
 | Graphique des prix, filtres | Faible | Faible | IHM, vidéo | Faible | 🟡 Si le temps le permet |
 | Docker (broker) | Faible | Moyen | Distinction (partielle) | Moyenne | 🟡 Tout à la fin |
 | Base de données | Moyenne-élevée | Moyen | Rapproche d'une appli de « gestion » (1/3) | Moyenne | ❌ État en mémoire, limite documentée |
@@ -177,6 +177,8 @@ synchronized (e) {                             // UN verrou par enchère
 6. **Données immuables** (`record`) entre threads et sur le réseau.
 7. **Le client ignore les événements dont la version n'est pas plus récente.**
 
+**Enchère automatique (phase 6).** Les réponses automatiques sont calculées dans `Enchere.appliquerOffre` / `definirEnchereAuto`, donc **sous le même verrou** que l'offre qui les déclenche : l'offre manuelle et toutes les offres automatiques qu'elle provoque forment une seule opération atomique, publiées dans l'ordre. Règle : le plus haut maximum gagne au maximum de l'autre + un pas (plafonné à son propre maximum) ; à égalité, le premier inscrit. Les maximums sont secrets : chaque client ne reçoit que le sien (`DetailsEnchere.monMaximumAuto`).
+
 **Alternatives écartées :** un `synchronized` sur tout le service (correct, mais des enchères différentes s'attendraient mutuellement) ; `ReentrantLock` (ses options — délai, équité — sont inutiles ici) ; transaction de base de données (pas de base) ; mises à jour sans verrou par compare-and-swap (correctes mais plus difficiles à expliquer) ; `volatile` ou `Collections.synchronizedList` (ne rendent pas « vérifier puis modifier » atomique).
 
 **Preuve :** `OffresConcurrentesTest` lance des dizaines de threads libérés au même instant (`CountDownLatch`), répété 50 fois, et vérifie les invariants. `CourseClotureOffresTest` fait s'affronter offres et clôture avec une horloge injectée.
@@ -251,7 +253,7 @@ Aucun appel RMI sur le thread JavaFX (tâches `Task`), messages JMS remis au thr
 | 3 — JMS + JNDI + clôture ✅ | `LocalisateurJndi`, `CodecMessages`, publication sur thread dédié, `MinuterieServeur`, abonné client | Tout le cœur fonctionne sans IHM |
 | 4 — IHM ✅ | Trois écrans, comptes à rebours, notifications, CSS | Scénario complet depuis l'IHM, 3 clients |
 | 5 — Robustesse ✅ | Reconnexion broker + resynchronisation, serveur indisponible, battements de cœur, arrêt propre | Pannes testées une par une |
-| 6 — Avancé | Proxy bidding, graphique, filtres | Si dans les temps |
+| 6 — Avancé ✅ | Proxy bidding, graphique, filtres | Si dans les temps |
 | 7 — Campagne de tests | Checklist complète, deux machines si possible | Résultats honnêtes dans `docs/TESTING.md` |
 | 8 — README + vidéo | README final, schéma, vidéo de 2 min 30 | Vidéo prête |
 | 9 — Soutenance + dépôt | Révision des questions, dépôt le samedi | Déposé avant le dimanche 06/12 à 23h59 |

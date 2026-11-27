@@ -21,6 +21,7 @@ import tn.fss.livebid.commun.distant.ServiceEncheres;
 import tn.fss.livebid.commun.dto.DemandeNouvelleEnchere;
 import tn.fss.livebid.commun.dto.DetailsEnchere;
 import tn.fss.livebid.commun.dto.InfosSession;
+import tn.fss.livebid.commun.dto.RecuEnchereAuto;
 import tn.fss.livebid.commun.dto.RecuOffre;
 import tn.fss.livebid.commun.dto.ResumeEnchere;
 import tn.fss.livebid.commun.dto.VueOffre;
@@ -55,6 +56,7 @@ public final class ClientConsole {
     private final PasserelleRmi passerelle;
     private final String urlBroker; // null = celle de jndi.properties
     private AbonneEvenements abonne;
+    private String pseudo;
     private long decalageHorloge;   // heure serveur - heure locale (ms)
 
     private ClientConsole(PasserelleRmi passerelle, String urlBroker) {
@@ -126,6 +128,7 @@ public final class ClientConsole {
             case "aide" -> aide();
             case "connecter" -> {
                 InfosSession session = passerelle.connecter(mots[1]);   // RMI : réserve le pseudo
+                pseudo = session.pseudo();
                 decalageHorloge = session.heureServeur() - System.currentTimeMillis();
                 System.out.println("✓ Connecté en tant que " + session.pseudo());
                 abonnerJms(session.pseudo());                            // JMS : direct + notifications
@@ -157,9 +160,22 @@ public final class ClientConsole {
                 System.out.println("✓ Offre acceptée : " + r.montant().toPlainString() + " TND"
                         + (r.prolongee() ? " — enchère PROLONGÉE (anti-sniping)" : "")
                         + ", fin dans " + secondesRestantes(r.fin()) + " s");
+                if (!r.meneur().equals(abonnePseudo())) {
+                    System.out.println("  … mais aussitôt dépassée par l'enchère automatique de " + r.meneur()
+                            + " (" + r.prixActuel().toPlainString() + " TND)");
+                }
+            }
+            case "auto" -> {
+                RecuEnchereAuto r = passerelle.definirEnchereAuto(Long.parseLong(mots[1]), new BigDecimal(mots[2]));
+                System.out.println("✓ Enchère automatique active jusqu'à " + r.maximum().toPlainString()
+                        + " TND — en tête : " + r.meneur() + " à " + r.prixActuel().toPlainString() + " TND");
             }
             default -> System.out.println("Commande inconnue. Tapez « aide ».");
         }
+    }
+
+    private String abonnePseudo() {
+        return pseudo;
     }
 
     /** S'abonne au Topic public et à sa Queue privée. Sans broker, le client reste utilisable via RMI. */
@@ -194,7 +210,8 @@ public final class ClientConsole {
         return switch (e.type()) {
             case ENCHERE_CREEE -> "nouvelle enchère #" + r.id() + " « " + r.titre() + " » par " + r.vendeur()
                     + ", départ " + r.prixDepart().toPlainString() + " TND";
-            case OFFRE_PLACEE -> "#" + r.id() + " : " + e.derniereOffre().encherisseur() + " offre "
+            case OFFRE_PLACEE -> "#" + r.id() + " : " + e.derniereOffre().encherisseur()
+                    + (e.derniereOffre().automatique() ? " (automatique)" : "") + " offre "
                     + e.derniereOffre().montant().toPlainString() + " TND"
                     + (e.prolongee() ? " — PROLONGÉE, fin dans " + secondesRestantes(r.fin()) + " s" : "");
             case ENCHERE_CLOTUREE -> "#" + r.id() + " « " + r.titre() + " » terminée : "
@@ -237,6 +254,7 @@ public final class ClientConsole {
                   creer <prixDepart> <pas> <dureeSecondes> <titre> crée une enchère
                   voir <id>                                       détail + historique
                   offrir <id> <montant>                           propose une offre
+                  auto <id> <maximum>                             enchère automatique (maximum secret)
                   quitter
                 Les lignes « ⚡ » arrivent toutes seules par JMS.""");
     }

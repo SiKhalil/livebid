@@ -12,6 +12,7 @@ import tn.fss.livebid.commun.distant.ServiceEncheres;
 import tn.fss.livebid.commun.dto.DemandeNouvelleEnchere;
 import tn.fss.livebid.commun.dto.DetailsEnchere;
 import tn.fss.livebid.commun.dto.InfosSession;
+import tn.fss.livebid.commun.dto.RecuEnchereAuto;
 import tn.fss.livebid.commun.dto.RecuOffre;
 import tn.fss.livebid.commun.dto.ResumeEnchere;
 import tn.fss.livebid.commun.exception.EnchereIntrouvableException;
@@ -75,7 +76,7 @@ public final class ServiceEncheresImpl implements ServiceEncheres {
         String vendeur = sessions.verifier(jeton);
         EtatEnchere etat = encheres.creerEnchere(vendeur, demande);
         JOURNAL.info(() -> "Enchère n°" + etat.id() + " « " + etat.titre() + " » créée par " + vendeur);
-        return ConvertisseurDto.details(etat, horloge.millis());
+        return ConvertisseurDto.details(etat, horloge.millis(), vendeur);
     }
 
     @Override
@@ -87,8 +88,8 @@ public final class ServiceEncheresImpl implements ServiceEncheres {
     @Override
     public DetailsEnchere consulterEnchere(String jeton, long idEnchere)
             throws SessionInvalideException, EnchereIntrouvableException {
-        sessions.verifier(jeton);
-        return ConvertisseurDto.details(encheres.consulterEnchere(idEnchere), horloge.millis());
+        String demandeur = sessions.verifier(jeton);
+        return ConvertisseurDto.details(encheres.consulterEnchere(idEnchere), horloge.millis(), demandeur);
     }
 
     @Override
@@ -96,16 +97,33 @@ public final class ServiceEncheresImpl implements ServiceEncheres {
             throws SessionInvalideException, EnchereIntrouvableException, OffreRefuseeException {
         String encherisseur = sessions.verifier(jeton);
         try {
-            ResultatOffre r = encheres.placerOffre(encherisseur, idEnchere, montant);
+            List<ResultatOffre> resultats = encheres.placerOffreAvecReponses(encherisseur, idEnchere, montant);
+            EtatEnchere fin = resultats.getLast().apres(); // état après les éventuelles réponses automatiques
+            boolean prolongee = resultats.stream().anyMatch(ResultatOffre::prolongee);
             JOURNAL.info(() -> "Offre acceptée : " + encherisseur + " → " + montant + " TND sur n°" + idEnchere
-                    + (r.prolongee() ? " (prolongée)" : "") + " depuis " + origine());
-            return new RecuOffre(idEnchere, montant, r.apres().fin(), r.prolongee(), r.apres().version(),
-                    horloge.millis());
+                    + (prolongee ? " (prolongée)" : "")
+                    + (resultats.size() > 1 ? " — " + (resultats.size() - 1) + " réponse(s) automatique(s), meneur "
+                            + fin.meneur() + " à " + fin.prixActuel() : "")
+                    + " depuis " + origine());
+            return new RecuOffre(idEnchere, montant, fin.fin(), prolongee, fin.version(), horloge.millis(),
+                    fin.meneur(), fin.prixActuel());
         } catch (OffreRefuseeException e) {
             JOURNAL.info(() -> "Offre refusée : " + encherisseur + " → " + montant + " TND sur n°" + idEnchere
                     + " (" + e.getRaison() + ")");
             throw e;
         }
+    }
+
+    @Override
+    public RecuEnchereAuto definirEnchereAuto(String jeton, long idEnchere, BigDecimal maximum)
+            throws SessionInvalideException, EnchereIntrouvableException, OffreRefuseeException {
+        String pseudo = sessions.verifier(jeton);
+        EtatEnchere apres = encheres.definirEnchereAuto(pseudo, idEnchere, maximum);
+        // Le maximum est secret : il n'apparaît pas dans le journal
+        JOURNAL.info(() -> "Enchère automatique activée par " + pseudo + " sur n°" + idEnchere
+                + " — meneur " + apres.meneur() + " à " + apres.prixActuel());
+        return new RecuEnchereAuto(idEnchere, maximum, apres.meneur(), apres.prixActuel(), apres.version(),
+                horloge.millis());
     }
 
     /** Adresse du client qui a fait l'appel RMI en cours (utile dans les journaux et la démo). */

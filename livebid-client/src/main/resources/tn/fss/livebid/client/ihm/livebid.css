@@ -122,6 +122,12 @@
 }
 .retour:succes { -fx-text-fill: -lb-succes; -fx-font-weight: bold; }
 .retour:erreur { -fx-text-fill: -lb-erreur; -fx-font-weight: bold; }
+.retour:avertissement { -fx-text-fill: -lb-alerte; -fx-font-weight: bold; }
+.zone-auto {
+    -fx-padding: 10 0 0 0;
+    -fx-border-color: -lb-bordure transparent transparent transparent;
+}
+.titre-auto { -fx-font-weight: bold; }
 .chart-series-line { -fx-stroke: -lb-accent; }
 .chart-line-symbol { -fx-background-color: -lb-accent, white; }
 

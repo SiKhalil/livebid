@@ -1,5 +1,6 @@
 package tn.fss.livebid.client.ihm;
 
+import javafx.application.Platform;
 import javafx.beans.binding.Bindings;
 import javafx.geometry.Pos;
 import javafx.scene.control.Button;
@@ -30,7 +31,19 @@ public final class VuePrincipale extends StackPane {
         getStyleClass().add("vue-principale");
         marche = new VueMarche(services);
         VueDetailEnchere detail = new VueDetailEnchere(services);
-        marche.selectionProperty().addListener((obs, avant, apres) -> detail.afficher(apres));
+        // Quand un prix change, la liste se re-trie et peut « désélectionner » l'enchère un instant.
+        // On n'affiche donc le vide que si la sélection est TOUJOURS vide une fois le tri terminé.
+        marche.selectionProperty().addListener((obs, avant, apres) -> {
+            if (apres != null) {
+                detail.afficher(apres);
+            } else {
+                Platform.runLater(() -> {
+                    if (marche.selectionProperty().get() == null) {
+                        detail.afficher(null);
+                    }
+                });
+            }
+        });
 
         SplitPane centre = new SplitPane(marche, detail);
         centre.setDividerPositions(0.42);

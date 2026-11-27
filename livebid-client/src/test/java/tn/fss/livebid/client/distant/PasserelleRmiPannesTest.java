@@ -27,6 +27,7 @@ import tn.fss.livebid.commun.distant.ServiceEncheres;
 import tn.fss.livebid.commun.dto.DemandeNouvelleEnchere;
 import tn.fss.livebid.commun.dto.DetailsEnchere;
 import tn.fss.livebid.commun.dto.InfosSession;
+import tn.fss.livebid.commun.dto.RecuEnchereAuto;
 import tn.fss.livebid.commun.dto.RecuOffre;
 import tn.fss.livebid.commun.dto.ResumeEnchere;
 import tn.fss.livebid.commun.exception.SessionInvalideException;
@@ -77,6 +78,11 @@ class PasserelleRmiPannesTest {
 
         @Override
         public RecuOffre placerOffre(String jeton, long idEnchere, BigDecimal montant) {
+            throw new UnsupportedOperationException();
+        }
+
+        @Override
+        public RecuEnchereAuto definirEnchereAuto(String jeton, long idEnchere, BigDecimal maximum) {
             throw new UnsupportedOperationException();
         }
     }

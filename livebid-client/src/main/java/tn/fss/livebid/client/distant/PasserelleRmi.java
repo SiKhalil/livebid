@@ -17,6 +17,7 @@ import tn.fss.livebid.commun.distant.ServiceEncheres;
 import tn.fss.livebid.commun.dto.DemandeNouvelleEnchere;
 import tn.fss.livebid.commun.dto.DetailsEnchere;
 import tn.fss.livebid.commun.dto.InfosSession;
+import tn.fss.livebid.commun.dto.RecuEnchereAuto;
 import tn.fss.livebid.commun.dto.RecuOffre;
 import tn.fss.livebid.commun.dto.ResumeEnchere;
 import tn.fss.livebid.commun.exception.EnchereIntrouvableException;
@@ -161,6 +162,15 @@ public final class PasserelleRmi implements AutoCloseable {
             SessionInvalideException, EnchereIntrouvableException, OffreRefuseeException {
         try {
             return service().placerOffre(jeton, idEnchere, montant);
+        } catch (RemoteException e) {
+            throw indisponible(e);
+        }
+    }
+
+    public RecuEnchereAuto definirEnchereAuto(long idEnchere, BigDecimal maximum) throws ServeurIndisponibleException,
+            SessionInvalideException, EnchereIntrouvableException, OffreRefuseeException {
+        try {
+            return service().definirEnchereAuto(jeton, idEnchere, maximum);
         } catch (RemoteException e) {
             throw indisponible(e);
         }

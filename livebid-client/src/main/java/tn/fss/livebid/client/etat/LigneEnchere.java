@@ -36,6 +36,8 @@ public final class LigneEnchere {
     private final ObjectProperty<BigDecimal> pas = new SimpleObjectProperty<>();
     private final ObservableList<VueOffre> historique = FXCollections.observableArrayList();
     private final BooleanProperty detailsCharges = new SimpleBooleanProperty(false);
+    /** MON maximum d'enchère automatique (secret, connu de moi seul), ou {@code null}. */
+    private final ObjectProperty<BigDecimal> monMaximumAuto = new SimpleObjectProperty<>();
 
     LigneEnchere(ResumeEnchere initial) {
         this.id = initial.id();
@@ -60,6 +62,7 @@ public final class LigneEnchere {
         description.set(d.description());
         pas.set(d.pas());
         historique.setAll(d.offres());
+        monMaximumAuto.set(d.monMaximumAuto());
         detailsCharges.set(true);
     }
 
@@ -102,6 +105,14 @@ public final class LigneEnchere {
     /** Pas d'enchère, ou {@code null} tant que le détail n'a pas été chargé. */
     public BigDecimal getPas() {
         return pas.get();
+    }
+
+    public BigDecimal getMonMaximumAuto() {
+        return monMaximumAuto.get();
+    }
+
+    public ReadOnlyObjectProperty<BigDecimal> monMaximumAutoProperty() {
+        return monMaximumAuto;
     }
 
     public ObservableList<VueOffre> getHistorique() {

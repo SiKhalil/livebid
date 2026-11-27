@@ -130,6 +130,30 @@ public final class OutilCaptures extends Application {
                 pause(11_000);                                   // clôture
                 capturer(scene, "7-vendue.png");
 
+                // Enchère automatique : bob fixe un maximum secret de 450 sur le vélo (carol mène à 300)
+                bob.definirEnchereAuto(velo, new BigDecimal("450"));
+                surFx(() -> principale[0].selectionner(velo));
+                pause(1500);
+                // alice enchérit 320 À LA MAIN, via les vrais contrôles de l'écran → aussitôt dépassée
+                surFx(() -> {
+                    javafx.scene.control.TextField champ = (javafx.scene.control.TextField)
+                            scene.getRoot().lookupAll(".zone-offre .text-field").iterator().next();
+                    champ.setText("320");
+                    scene.getRoot().lookupAll(".zone-offre .bouton-principal").forEach(b ->
+                            ((javafx.scene.control.Button) b).fire());
+                });
+                pause(1500);
+                capturer(scene, "8-auto-depassee.png");
+                // alice active à son tour une enchère automatique à 500 → duel gagné à 460
+                surFx(() -> {
+                    var champs = new java.util.ArrayList<>(scene.getRoot().lookupAll(".zone-auto .text-field"));
+                    ((javafx.scene.control.TextField) champs.getFirst()).setText("500");
+                    scene.getRoot().lookupAll(".zone-auto .button").forEach(b ->
+                            ((javafx.scene.control.Button) b).fire());
+                });
+                pause(1500);
+                capturer(scene, "9-auto-active.png");
+
                 surFx(() -> {
                     DialogueNouvelleEnchere dialogue = new DialogueNouvelleEnchere(fenetre);
                     dialogue.getDialogPane().getStylesheets().addAll(scene.getStylesheets());

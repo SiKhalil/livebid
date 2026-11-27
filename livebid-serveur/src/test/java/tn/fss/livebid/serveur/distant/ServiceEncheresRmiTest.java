@@ -133,6 +133,29 @@ class ServiceEncheresRmiTest {
     }
 
     @Test
+    @DisplayName("Enchère automatique via RMI : reçu « dépassé », maximum visible par son seul propriétaire")
+    void enchereAutomatiqueViaRmi() throws Exception {
+        String alice = stub.connecter("alice").jeton();
+        String bob = stub.connecter("bob").jeton();
+        String carol = stub.connecter("carol").jeton();
+        long id = stub.creerEnchere(alice, demande()).resume().id();
+
+        var recuAuto = stub.definirEnchereAuto(bob, id, new BigDecimal("300"));
+        assertEquals("bob", recuAuto.meneur());
+
+        // carol enchérit 150 : acceptée, mais aussitôt dépassée par l'automatique de bob
+        RecuOffre recu = stub.placerOffre(carol, id, new BigDecimal("150"));
+        assertEquals("bob", recu.meneur());
+        assertEquals(0, new BigDecimal("155").compareTo(recu.prixActuel()));
+
+        // Le maximum (300) est secret : seul bob le reçoit
+        assertEquals(0, new BigDecimal("300").compareTo(stub.consulterEnchere(bob, id).monMaximumAuto()));
+        assertNull(stub.consulterEnchere(carol, id).monMaximumAuto());
+        assertNull(stub.consulterEnchere(alice, id).monMaximumAuto());
+        assertTrue(stub.consulterEnchere(carol, id).offres().getLast().automatique());
+    }
+
+    @Test
     @DisplayName("Prix de réserve : jamais envoyé au client, seulement « atteint ou non »")
     void reserveSecrete() throws Exception {
         String alice = stub.connecter("alice").jeton();

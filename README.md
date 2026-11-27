@@ -9,15 +9,19 @@
 
 Plusieurs utilisateurs, chacun avec son client JavaFX, créent des enchères chronométrées et enchérissent en direct. Le serveur valide chaque offre de façon atomique ; les prix, prolongations et notifications (« vous avez été surenchéri », « vous avez gagné ») arrivent instantanément chez tous les clients concernés.
 
-Points forts : validation concurrente sûre, **anti-sniping** (une offre de dernière seconde prolonge l'enchère), **prix de réserve**, **notifications livrées même après une déconnexion**.
+Points forts : validation concurrente sûre, **anti-sniping** (une offre de dernière seconde prolonge l'enchère), **enchère automatique** (un maximum secret : le serveur enchérit pour vous), **prix de réserve**, **notifications livrées même après une déconnexion**.
+
+### Enchère automatique
+
+Vous fixez un **maximum secret**. Chaque fois que quelqu'un vous dépasse, le serveur enchérit aussitôt pour vous du minimum nécessaire (prix + pas), sans jamais dépasser votre maximum. Si deux enchères automatiques s'affrontent, le plus haut maximum gagne, au maximum de l'autre + un pas ; à égalité, le premier inscrit garde la tête. Le calcul a lieu sur le serveur, **dans la même opération atomique** que l'offre qui le déclenche.
 
 ## Aperçu
 
 | Enchère en direct, alerte « surenchéri » | Anti-sniping : l'enchère est prolongée |
 |---|---|
 | ![Surenchéri et alertes](docs/captures/surencheri-alertes.png) | ![Anti-sniping](docs/captures/anti-sniping.png) |
-| **Clôture : article vendu** | **Connexion** |
-| ![Enchère vendue](docs/captures/enchere-vendue.png) | ![Connexion](docs/captures/connexion.png) |
+| **Enchère automatique : duel gagné** | **Clôture : article vendu** |
+| ![Enchère automatique](docs/captures/enchere-automatique.png) | ![Enchère vendue](docs/captures/enchere-vendue.png) |
 
 ## Rôle de chaque technologie
 
@@ -55,7 +59,7 @@ Chaque composant tourne dans **son propre processus** (un terminal chacun), depu
 
 Dans le client JavaFX : se connecter avec un pseudo, créer une enchère avec « + Nouvelle enchère », la sélectionner dans le marché et enchérir. Ouvrir plusieurs clients (pseudos différents) pour voir les prix, les prolongations et les alertes arriver en direct.
 
-Exemple avec le client texte : `connecter alice`, `creer 100 5 120 Vélo de route`, puis dans un autre terminal `connecter bob`, `offrir 1 100`, `voir 1`. Les lignes `⚡ [direct]` (Topic) et `⚡ [pour vous]` (Queue privée) arrivent toutes seules par JMS.
+Exemple avec le client texte : `connecter alice`, `creer 100 5 120 Vélo de route`, puis dans un autre terminal `connecter bob`, `offrir 1 100`, `voir 1`, `auto 1 300` (enchère automatique jusqu'à 300 TND). Les lignes `⚡ [direct]` (Topic) et `⚡ [pour vous]` (Queue privée) arrivent toutes seules par JMS.
 
 Le serveur démarre même si le broker n'est pas lancé : les enchères fonctionnent via RMI, et les événements partent dès que le broker est disponible. Pour se passer complètement de JMS : `.\serveur.cmd -Dlivebid.jms=false`.
 
@@ -100,7 +104,8 @@ Détail des tests (automatiques et réels) : [docs/TESTING.md](docs/TESTING.md).
 | 3 — JMS + JNDI (Topic public, Queues privées, publication sur thread dédié) | ✅ |
 | 4 — Interface JavaFX (connexion, marché, détail, création, alertes) | ✅ |
 | 5 — Robustesse : détection des pannes, reprises automatiques, messages clairs | ✅ |
-| 6 — Fonctionnalités avancées (enchère automatique…) | à venir |
+| 6 — Enchère automatique (maximum secret, duels, sous le même verrou) | ✅ |
+| 7 — Campagne de tests finale | à venir |
 
 ## Équipe
 

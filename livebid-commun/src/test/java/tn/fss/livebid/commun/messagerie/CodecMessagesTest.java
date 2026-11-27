@@ -30,7 +30,7 @@ class CodecMessagesTest {
     void evenementOffre() throws Exception {
         EvenementEnchere avant = new EvenementEnchere(TypeEvenement.OFFRE_PLACEE,
                 resume(new BigDecimal("105.500"), "bob"),
-                new VueOffre("bob", new BigDecimal("105.500"), 111L), true, null, false, 222L);
+                new VueOffre("bob", new BigDecimal("105.500"), 111L, true), true, null, false, 222L);
         ActiveMQMapMessage message = new ActiveMQMapMessage();
         CodecMessages.remplir(message, avant);
 

@@ -5,7 +5,7 @@
 
 ## 1. Tests automatiques (`.\mvnw.cmd clean install`)
 
-**219 tests, tous au vert** (dernière exécution : phase 5).
+**249 tests, tous au vert** (dernière exécution : phase 6).
 
 | Module | Classe de test | Ce qu'elle vérifie | Nb |
 |---|---|---|---|
@@ -16,7 +16,8 @@
 | serveur | `CourseClotureOffresTest` | Offres de dernière milliseconde contre la minuterie, ×50 : jamais d'offre acceptée après la clôture | 50 |
 | serveur | `GestionnaireSessionsTest` | Pseudo unique (30 connexions simultanées, ×20), expiration, signe de vie, déconnexion | 27 |
 | serveur | `MinuterieServeurTest` | La minuterie clôt seule les enchères expirées et expire les sessions | 1 |
-| serveur | `ServiceEncheresRmiTest` | **RMI réel** (registre + stub) : scénario complet, exceptions transportées, prix de réserve secret, 20 clients simultanés, serveur arrêté → `RemoteException` | 7 |
+| serveur | `EnchereAutoTest` | Enchère automatique : réponse immédiate, duel (plafonné, égalité), relèvement, refus, chaîne de 3 automatiques ; **30 threads mêlant offres manuelles et automatiques, ×20** | 29 |
+| serveur | `ServiceEncheresRmiTest` | **RMI réel** (registre + stub) : scénario complet, exceptions transportées, prix de réserve et **maximum automatique secrets**, 20 clients simultanés, serveur arrêté → `RemoteException` | 8 |
 | serveur | `PublicateurJmsTest` | **Broker ActiveMQ réel (embarqué)** : Topic reçu par 2 abonnés, Queue privée, clôture, ordre de 30 offres, notification hors ligne, broker absent au démarrage | 5 |
 | client | `AbonneEvenementsTest` | Abonné JMS : Topic + sa seule Queue, notification en attente livrée, broker injoignable → échec rapide | 3 |
 | client | `PasserelleRmiPannesTest` | **Détection des pannes** face à un faux serveur RMI arrêté/relancé : injoignable, de nouveau joignable, redémarrage → session perdue, appel pendant la panne | 4 |
@@ -39,6 +40,8 @@ Broker ActiveMQ 6.3.3, serveur et clients lancés comme **processus séparés** 
 | E8 | IHM — serveur tué brutalement | Voyant RMI rouge en **3,6 s**, bouton « Enchérir » désactivé avec explication | ✅ |
 | E9 | IHM — serveur redémarré (état perdu) | Retour à l'écran de connexion en **8,6 s**, message « Le serveur a redémarré… » | ✅ |
 | E10 | `client.cmd` ouvre la fenêtre JavaFX | Fenêtre « LiveBid — enchères en temps réel » ouverte, sans erreur | ✅ |
+| E11 | IHM — enchère automatique de bob (max 450), offre manuelle d'alice à 320 via les contrôles de l'écran | Offre acceptée puis aussitôt dépassée (bob automatique à 330), message orange explicite | ✅ |
+| E12 | IHM — alice active une enchère automatique à 500 | Duel gagné à 460 (450 + 10) ; « (automatique) » dans l'historique ; maximum affiché à alice seule | ✅ |
 
 E7 à E9 sont rejouables avec l'outil de test `OutilScenarioPannes` (sources de test du module client).
 

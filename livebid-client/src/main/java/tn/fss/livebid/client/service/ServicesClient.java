@@ -34,6 +34,7 @@ import tn.fss.livebid.commun.distant.ServiceEncheres;
 import tn.fss.livebid.commun.dto.DemandeNouvelleEnchere;
 import tn.fss.livebid.commun.dto.DetailsEnchere;
 import tn.fss.livebid.commun.dto.InfosSession;
+import tn.fss.livebid.commun.dto.RecuEnchereAuto;
 import tn.fss.livebid.commun.dto.RecuOffre;
 import tn.fss.livebid.commun.dto.ResumeEnchere;
 import tn.fss.livebid.commun.evenement.EvenementEnchere;
@@ -297,6 +298,16 @@ public final class ServicesClient implements AutoCloseable {
     /** Propose une offre. Après acceptation, recharge le détail (utile si le direct est coupé). */
     public void placerOffre(long idEnchere, BigDecimal montant, Consumer<RecuOffre> succes, Consumer<Throwable> echec) {
         executer(p -> p.placerOffre(idEnchere, montant), recu -> {
+            horloge.synchroniser(recu.heureServeur());
+            succes.accept(recu);
+            consulter(idEnchere);
+        }, echec);
+    }
+
+    /** Active ou relève une enchère automatique, puis recharge le détail (qui contient MON maximum). */
+    public void definirEnchereAuto(long idEnchere, BigDecimal maximum, Consumer<RecuEnchereAuto> succes,
+                                   Consumer<Throwable> echec) {
+        executer(p -> p.definirEnchereAuto(idEnchere, maximum), recu -> {
             horloge.synchroniser(recu.heureServeur());
             succes.accept(recu);
             consulter(idEnchere);

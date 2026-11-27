@@ -7,13 +7,17 @@ import java.math.BigDecimal;
 /**
  * Reçu d'une offre <b>acceptée</b> (un refus arrive sous forme d'exception).
  *
- * <p>Le client met son écran à jour tout de suite avec ce reçu ; l'événement JMS
- * correspondant (même version), qui arrivera ensuite, sera simplement ignoré.</p>
+ * <p>Une offre acceptée peut être <b>aussitôt dépassée</b> par une enchère automatique d'un
+ * autre utilisateur, dans la même opération atomique : {@link #meneur()} et
+ * {@link #prixActuel()} donnent donc l'état FINAL de l'enchère, après ces réponses.</p>
  *
- * @param fin          échéance de l'enchère après l'offre (peut avoir été prolongée)
- * @param prolongee    {@code true} si l'offre a déclenché l'anti-sniping
- * @param version      version de l'enchère après l'offre
+ * @param montant      montant de l'offre proposée
+ * @param fin          échéance de l'enchère après l'opération (peut avoir été prolongée)
+ * @param prolongee    {@code true} si l'opération a déclenché l'anti-sniping
+ * @param version      version de l'enchère après l'opération
  * @param heureServeur heure du serveur au moment de l'acceptation (ms)
+ * @param meneur       meilleur enchérisseur après l'opération
+ * @param prixActuel   prix après l'opération
  */
 public record RecuOffre(
         long idEnchere,
@@ -21,8 +25,10 @@ public record RecuOffre(
         long fin,
         boolean prolongee,
         long version,
-        long heureServeur) implements Serializable {
+        long heureServeur,
+        String meneur,
+        BigDecimal prixActuel) implements Serializable {
 
     @Serial
-    private static final long serialVersionUID = 1L;
+    private static final long serialVersionUID = 2L;
 }

@@ -50,6 +50,7 @@ public final class VueDetailEnchere extends StackPane {
     private static final PseudoClass URGENT = PseudoClass.getPseudoClass("urgent");
     private static final PseudoClass SUCCES = PseudoClass.getPseudoClass("succes");
     private static final PseudoClass ERREUR = PseudoClass.getPseudoClass("erreur");
+    private static final PseudoClass AVERTISSEMENT = PseudoClass.getPseudoClass("avertissement");
 
     private final ServicesClient services;
 
@@ -68,6 +69,9 @@ public final class VueDetailEnchere extends StackPane {
     private final TextField montant = new TextField();
     private final Button plusPas = new Button("+ pas");
     private final Button encherir = new Button("Enchérir");
+    private final TextField maximumAuto = new TextField();
+    private final Button activerAuto = new Button("Activer");
+    private final Label infoAuto = new Label();
     private final TableView<VueOffre> table = new TableView<>();
     private final XYChart.Series<Number, Number> serie = new XYChart.Series<>();
     private final VBox contenu;
@@ -125,7 +129,25 @@ public final class VueDetailEnchere extends StackPane {
         plusPas.setOnAction(e -> ajouterPas());
         HBox saisie = new HBox(8, montant, libelle("TND"), plusPas, encherir);
         saisie.setAlignment(Pos.CENTER_LEFT);
-        VBox zoneOffre = new VBox(6, saisie, indication, retour);
+
+        // Enchère automatique : un maximum secret, le serveur enchérit à ma place
+        maximumAuto.setPrefColumnCount(9);
+        maximumAuto.setPromptText("Maximum");
+        maximumAuto.setOnAction(e -> activerEnchereAuto());
+        activerAuto.setOnAction(e -> activerEnchereAuto());
+        infoAuto.getStyleClass().add("aide");
+        infoAuto.setWrapText(true);
+        // Dans une VBox, un texte « à la ligne » doit pouvoir prendre la hauteur dont il a besoin
+        infoAuto.setMinHeight(Region.USE_PREF_SIZE);
+        retour.setMinHeight(Region.USE_PREF_SIZE);
+        Label titreAuto = new Label("Enchère automatique");
+        titreAuto.getStyleClass().add("titre-auto");
+        HBox saisieAuto = new HBox(8, maximumAuto, libelle("TND"), activerAuto);
+        saisieAuto.setAlignment(Pos.CENTER_LEFT);
+        VBox zoneAuto = new VBox(4, titreAuto, saisieAuto, infoAuto);
+        zoneAuto.getStyleClass().add("zone-auto");
+
+        VBox zoneOffre = new VBox(6, saisie, indication, retour, zoneAuto);
         zoneOffre.getStyleClass().add("zone-offre");
 
         TabPane onglets = new TabPane(new Tab("Historique des offres", construireTable()),
@@ -141,11 +163,15 @@ public final class VueDetailEnchere extends StackPane {
 
     /** Change l'enchère affichée ({@code null} = aucune). */
     public void afficher(LigneEnchere ligne) {
+        if (ligne != null && ligne == suivie) {
+            return; // même enchère (re-tri de la liste) : on garde la saisie et le dernier message
+        }
         if (suivie != null) {
             suivie.resumeProperty().removeListener(rafraichir);
             suivie.descriptionProperty().removeListener(rafraichir);
             suivie.detailsChargesProperty().removeListener(surDetails);
             suivie.getHistorique().removeListener(surHistorique);
+            suivie.monMaximumAutoProperty().removeListener(rafraichir);
             services.horloge().maintenantProperty().removeListener(rafraichir);
         }
         suivie = ligne;
@@ -158,14 +184,18 @@ public final class VueDetailEnchere extends StackPane {
         ligne.descriptionProperty().addListener(rafraichir);
         ligne.detailsChargesProperty().addListener(surDetails);
         ligne.getHistorique().addListener(surHistorique);
+        ligne.monMaximumAutoProperty().addListener(rafraichir);
         services.horloge().maintenantProperty().addListener(rafraichir);
 
-        // Vue triée (la plus récente en haut) : le modèle lui-même n'est pas modifié
+        // Vue triée, la plus récente en haut. Les montants étant strictement croissants, trier par
+        // montant décroissant donne l'ordre exact, même pour deux offres dans la même seconde.
+        // Le modèle lui-même n'est pas modifié.
         table.setItems(new SortedList<>(ligne.getHistorique(),
-                Comparator.comparingLong(VueOffre::horodatage).reversed()));
+                Comparator.comparing(VueOffre::montant).reversed()));
         prolongationsVues = ligne.getResume().nombreProlongations();
         envoiEnCours = false;
         montant.setText(ligne.getResume().minimumProchaineOffre().toPlainString());
+        maximumAuto.clear();
         afficherRetour("", null);
         afficherEtat();
         redessinerGraphique();
@@ -234,11 +264,74 @@ public final class VueDetailEnchere extends StackPane {
 
         // Pré-remplissage : si le champ n'est pas en cours d'édition et passe sous le minimum
         if (peutEncherir && !montant.isFocused()) {
-            BigDecimal saisi = lireMontant();
+            BigDecimal saisi = lireMontant(montant);
             if (saisi == null || saisi.compareTo(r.minimumProchaineOffre()) < 0) {
                 montant.setText(r.minimumProchaineOffre().toPlainString());
             }
         }
+
+        // Enchère automatique (possible même en tête, pour relever son maximum)
+        boolean autoPossible = ouverte && reste > 0 && serveurJoignable && !r.vendeur().equals(moi);
+        maximumAuto.setDisable(!autoPossible || envoiEnCours);
+        activerAuto.setDisable(!autoPossible || envoiEnCours);
+        BigDecimal monMax = suivie.getMonMaximumAuto();
+        activerAuto.setText(monMax == null ? "Activer" : "Relever");
+        if (r.vendeur().equals(moi)) {
+            infoAuto.setText("Indisponible sur votre propre article.");
+        } else if (monMax == null) {
+            infoAuto.setText("Fixez un maximum secret : à chaque surenchère, le serveur enchérira pour vous "
+                    + "du minimum nécessaire, sans jamais le dépasser.");
+        } else if (!(moi != null && moi.equals(r.meneur())) && monMax.compareTo(r.minimumProchaineOffre()) < 0) {
+            infoAuto.setText("Votre maximum automatique de " + Formats.montant(monMax)
+                    + " a été dépassé : relevez-le pour reprendre la tête.");
+        } else {
+            infoAuto.setText("✓ Active jusqu'à " + Formats.montant(monMax) + " (connu de vous seul).");
+        }
+    }
+
+    private void activerEnchereAuto() {
+        if (suivie == null || activerAuto.isDisabled()) {
+            return;
+        }
+        ResumeEnchere r = suivie.getResume();
+        String moi = services.pseudo();
+        BigDecimal minimum = moi.equals(r.meneur()) ? r.prixActuel().add(pasOuUn()) : r.minimumProchaineOffre();
+        BigDecimal valeur = lireMontant(maximumAuto);
+        if (valeur == null || valeur.signum() <= 0) {
+            afficherRetour("Maximum invalide : saisissez un nombre, par exemple 250.", ERREUR);
+            return;
+        }
+        if (valeur.compareTo(minimum) < 0) {
+            afficherRetour("Le maximum doit être d'au moins " + Formats.montant(minimum) + ".", ERREUR);
+            return;
+        }
+        long idEnchere = suivie.getId();
+        envoiEnCours = true;
+        afficherRetour("Activation de l'enchère automatique…", null);
+        afficherEtat();
+        services.definirEnchereAuto(idEnchere, valeur, recu -> {
+            envoiEnCours = false;
+            if (suivie != null && suivie.getId() == idEnchere) {
+                maximumAuto.clear();
+                boolean enTete = moi.equals(recu.meneur());
+                afficherRetour("✓ Enchère automatique active jusqu'à " + Formats.montant(recu.maximum()) + ". "
+                        + (enTete ? "Vous êtes en tête à " + Formats.montant(recu.prixActuel()) + "."
+                                  : "Une autre enchère automatique plus haute garde la tête ("
+                                    + Formats.montant(recu.prixActuel()) + ")."),
+                        enTete ? SUCCES : AVERTISSEMENT);
+                afficherEtat();
+            }
+        }, erreur -> {
+            envoiEnCours = false;
+            if (suivie != null && suivie.getId() == idEnchere) {
+                afficherRetour("✗ " + ServicesClient.messageErreur(erreur), ERREUR);
+                afficherEtat();
+            }
+        });
+    }
+
+    private BigDecimal pasOuUn() {
+        return suivie.getPas() != null ? suivie.getPas() : BigDecimal.ONE;
     }
 
     private void encherir() {
@@ -246,7 +339,7 @@ public final class VueDetailEnchere extends StackPane {
             return;
         }
         ResumeEnchere r = suivie.getResume();
-        BigDecimal valeur = lireMontant();
+        BigDecimal valeur = lireMontant(montant);
         if (valeur == null || valeur.signum() <= 0) {
             afficherRetour("Montant invalide : saisissez un nombre, par exemple 125 ou 125,5.", ERREUR);
             return;
@@ -262,8 +355,16 @@ public final class VueDetailEnchere extends StackPane {
         services.placerOffre(idEnchere, valeur, recu -> {
             envoiEnCours = false;
             if (suivie != null && suivie.getId() == idEnchere) {
-                afficherRetour("✓ Offre de " + Formats.montant(recu.montant()) + " acceptée : vous êtes en tête."
-                        + (recu.prolongee() ? " L'enchère est prolongée (anti-sniping)." : ""), SUCCES);
+                String prolongation = recu.prolongee() ? " L'enchère est prolongée (anti-sniping)." : "";
+                if (services.pseudo().equals(recu.meneur())) {
+                    afficherRetour("✓ Offre de " + Formats.montant(recu.montant()) + " acceptée : vous êtes en tête."
+                            + prolongation, SUCCES);
+                } else {
+                    // Acceptée, puis aussitôt dépassée par l'enchère automatique d'un autre utilisateur
+                    afficherRetour("Offre de " + Formats.montant(recu.montant()) + " acceptée, mais aussitôt dépassée "
+                            + "par une enchère automatique : le prix est maintenant de "
+                            + Formats.montant(recu.prixActuel()) + "." + prolongation, AVERTISSEMENT);
+                }
                 afficherEtat();
             }
         }, erreur -> {
@@ -290,15 +391,15 @@ public final class VueDetailEnchere extends StackPane {
     private void ajouterPas() {
         ResumeEnchere r = suivie.getResume();
         BigDecimal pas = suivie.getPas() != null ? suivie.getPas() : BigDecimal.ONE;
-        BigDecimal actuel = lireMontant();
+        BigDecimal actuel = lireMontant(montant);
         BigDecimal base = actuel == null || actuel.compareTo(r.minimumProchaineOffre()) < 0
                 ? r.minimumProchaineOffre().subtract(pas) : actuel;
         montant.setText(base.add(pas).toPlainString());
     }
 
-    private BigDecimal lireMontant() {
+    private static BigDecimal lireMontant(TextField champ) {
         try {
-            return Formats.lireMontant(montant.getText());
+            return Formats.lireMontant(champ.getText());
         } catch (NumberFormatException e) {
             return null;
         }
@@ -308,6 +409,7 @@ public final class VueDetailEnchere extends StackPane {
         retour.setText(texte);
         retour.pseudoClassStateChanged(SUCCES, genre == SUCCES);
         retour.pseudoClassStateChanged(ERREUR, genre == ERREUR);
+        retour.pseudoClassStateChanged(AVERTISSEMENT, genre == AVERTISSEMENT);
     }
 
     // ------------------------------------------------------------ historique et graphique
@@ -316,7 +418,8 @@ public final class VueDetailEnchere extends StackPane {
         TableColumn<VueOffre, String> heure = new TableColumn<>("Heure");
         heure.setCellValueFactory(c -> new ReadOnlyStringWrapper(Formats.heure(c.getValue().horodatage())));
         TableColumn<VueOffre, String> qui = new TableColumn<>("Enchérisseur");
-        qui.setCellValueFactory(c -> new ReadOnlyStringWrapper(c.getValue().encherisseur()));
+        qui.setCellValueFactory(c -> new ReadOnlyStringWrapper(
+                c.getValue().encherisseur() + (c.getValue().automatique() ? "  (automatique)" : "")));
         TableColumn<VueOffre, String> combien = new TableColumn<>("Montant");
         combien.setCellValueFactory(c -> new ReadOnlyStringWrapper(Formats.montant(c.getValue().montant())));
         table.getColumns().addAll(java.util.List.of(heure, qui, combien));
@@ -347,7 +450,7 @@ public final class VueDetailEnchere extends StackPane {
             return;
         }
         java.util.List<VueOffre> offres = suivie.getHistorique().stream()
-                .sorted(java.util.Comparator.comparingLong(VueOffre::horodatage)).toList();
+                .sorted(Comparator.comparing(VueOffre::montant)).toList();
         for (int i = 0; i < offres.size(); i++) {
             serie.getData().add(new XYChart.Data<>(i + 1, offres.get(i).montant().doubleValue()));
         }

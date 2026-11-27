@@ -7,13 +7,18 @@ import java.rmi.registry.LocateRegistry;
 import java.rmi.registry.Registry;
 import java.rmi.server.UnicastRemoteObject;
 import java.time.Clock;
+import java.time.Duration;
 import java.util.concurrent.CountDownLatch;
 import java.util.logging.Logger;
 
+import javax.naming.NamingException;
+
 import tn.fss.livebid.commun.distant.ServiceEncheres;
+import tn.fss.livebid.commun.messagerie.LocalisateurJndi;
 import tn.fss.livebid.serveur.config.ConfigServeur;
 import tn.fss.livebid.serveur.distant.ServiceEncheresImpl;
 import tn.fss.livebid.serveur.messagerie.PublicateurEvenements;
+import tn.fss.livebid.serveur.messagerie.PublicateurJms;
 import tn.fss.livebid.serveur.service.GestionnaireEncheres;
 import tn.fss.livebid.serveur.service.GestionnaireSessions;
 import tn.fss.livebid.serveur.service.MinuterieServeur;
@@ -30,6 +35,8 @@ import tn.fss.livebid.serveur.service.MinuterieServeur;
  *       nom {@link ServiceEncheres#NOM_SERVICE} ;</li>
  *   <li>démarrage de la minuterie (clôtures, expiration des sessions).</li>
  * </ol>
+ * <p>Le publicateur JMS est créé avant (dans {@link #main}) : il se connecte au broker sur son
+ * propre thread, et le serveur RMI démarre même si le broker n'est pas encore lancé.</p>
  *
  * <p>Pas de {@code SecurityManager} : il a été retiré de Java (JDK 24+) et n'est utile que
  * pour télécharger du code distant, ce que LiveBid ne fait pas (les deux côtés ont le jar
@@ -97,8 +104,24 @@ public final class ServeurLiveBid implements AutoCloseable {
 
     public static void main(String[] args) {
         ConfigServeur config = ConfigServeur.depuisProprietesSysteme();
-        // Phase 2 : pas encore de JMS. La phase 3 remplacera AUCUN par le publicateur JMS.
-        ServeurLiveBid serveur = new ServeurLiveBid(config, Clock.systemUTC(), PublicateurEvenements.AUCUN);
+        Clock horloge = Clock.systemUTC();
+
+        // JMS : le broker est trouvé par JNDI (jndi.properties). -Dlivebid.jms=false pour s'en passer.
+        PublicateurJms publicateurJms = null;
+        PublicateurEvenements publicateur = PublicateurEvenements.AUCUN;
+        if (Boolean.parseBoolean(System.getProperty("livebid.jms", "true"))) {
+            try {
+                publicateurJms = new PublicateurJms(new LocalisateurJndi(), horloge, Duration.ofSeconds(5));
+                publicateur = publicateurJms;
+            } catch (NamingException e) {
+                System.err.println("Configuration JNDI invalide (jndi.properties) : " + e.getMessage());
+                System.exit(1);
+            }
+        } else {
+            JOURNAL.warning("JMS désactivé (-Dlivebid.jms=false) : aucun événement ne sera diffusé.");
+        }
+
+        ServeurLiveBid serveur = new ServeurLiveBid(config, horloge, publicateur);
         try {
             serveur.demarrer();
         } catch (RemoteException e) {
@@ -108,8 +131,12 @@ public final class ServeurLiveBid implements AutoCloseable {
         }
         enCours = serveur;
         CountDownLatch arrete = new CountDownLatch(1);
+        PublicateurJms aFermer = publicateurJms;
         Runtime.getRuntime().addShutdownHook(new Thread(() -> {
-            serveur.close();
+            serveur.close();       // d'abord : plus aucun nouvel appel RMI
+            if (aFermer != null) {
+                aFermer.close();   // ensuite : envoyer ce qui reste, fermer la connexion JMS
+            }
             arrete.countDown();
         }, "livebid-arret"));
         System.out.println("Serveur LiveBid prêt — registre RMI sur le port " + config.portRegistre()

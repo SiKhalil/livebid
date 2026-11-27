@@ -48,6 +48,13 @@
                 <artifactId>activemq-client</artifactId>
                 <version>${activemq.version}</version>
             </dependency>
+            <!-- Broker ActiveMQ EMBARQUÉ, uniquement pour les tests automatiques (scope test) -->
+            <dependency>
+                <groupId>org.apache.activemq</groupId>
+                <artifactId>activemq-broker</artifactId>
+                <version>${activemq.version}</version>
+                <scope>test</scope>
+            </dependency>
             <dependency>
                 <groupId>org.openjfx</groupId>
                 <artifactId>javafx-controls</artifactId>

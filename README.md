@@ -40,12 +40,14 @@ Chaque composant tourne dans **son propre processus** (un terminal chacun), depu
 
 | Ordre | Composant | Commande |
 |---|---|---|
-| 1 | Broker JMS *(à partir de la phase 3)* | dans le dossier d'ActiveMQ : `bin\activemq start` |
+| 1 | Broker JMS ActiveMQ (port 61616, console web http://127.0.0.1:8161) | dans le dossier d'ActiveMQ : `bin\activemq start` |
 | 2 | Serveur (registre RMI, port 1099) | `.\serveur.cmd` |
 | 3 | Client texte de test (autant que voulu) | `.\client-console.cmd` puis `aide` |
 | 3 | Client JavaFX | `.\client.cmd` — ou, dans IntelliJ, la classe `LanceurClient` |
 
-Exemple avec le client texte : `connecter alice`, `creer 100 5 120 Vélo de route`, puis dans un autre terminal `connecter bob`, `offrir 1 100`, `voir 1`.
+Exemple avec le client texte : `connecter alice`, `creer 100 5 120 Vélo de route`, puis dans un autre terminal `connecter bob`, `offrir 1 100`, `voir 1`. Les lignes `⚡ [direct]` (Topic) et `⚡ [pour vous]` (Queue privée) arrivent toutes seules par JMS.
+
+Le serveur démarre même si le broker n'est pas lancé : les enchères fonctionnent via RMI, et les événements partent dès que le broker est disponible. Pour se passer complètement de JMS : `.\serveur.cmd -Dlivebid.jms=false`.
 
 **Démo sur deux machines :** lancer le serveur avec l'adresse IP de sa machine sur le réseau local, puis donner cette adresse aux clients :
 
@@ -62,9 +64,9 @@ Exemple avec le client texte : `connecter alice`, `creer 100 5 120 Vélo de rout
 
 | Module | Contenu |
 |---|---|
-| `livebid-commun` | Contrat partagé : interface RMI `ServiceEncheres`, DTO, exceptions, configuration JNDI |
-| `livebid-serveur` | Serveur : registre RMI, sessions, règles et verrous des enchères, clôture planifiée |
-| `livebid-client` | Client : passerelle RMI, client texte de test, client JavaFX |
+| `livebid-commun` | Contrat partagé : interface RMI `ServiceEncheres`, DTO, exceptions, événements JMS, `jndi.properties`, `LocalisateurJndi`, `CodecMessages` |
+| `livebid-serveur` | Serveur : registre RMI, sessions, règles et verrous des enchères, clôture planifiée, `PublicateurJms` |
+| `livebid-client` | Client : `PasserelleRmi`, `AbonneEvenements` (JMS), client texte de test, client JavaFX |
 
 ## Avancement
 
@@ -73,7 +75,7 @@ Exemple avec le client texte : `connecter alice`, `creer 100 5 120 Vélo de rout
 | 0 — Mise en place | ✅ |
 | 1 — Règles d'enchère et verrous | ✅ |
 | 2 — RMI (contrat, serveur, sessions, client texte) | ✅ |
-| 3 — JMS + JNDI | à venir |
+| 3 — JMS + JNDI (Topic public, Queues privées, publication sur thread dédié) | ✅ |
 | 4 — Interface JavaFX | à venir |
 
 ## Équipe

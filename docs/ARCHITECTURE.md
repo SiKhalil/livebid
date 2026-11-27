@@ -193,8 +193,8 @@ livebid/                                   POM parent, mvnw, scripts .cmd, READM
 │       ├── dto/         InfosSession, DemandeNouvelleEnchere, ResumeEnchere, DetailsEnchere, VueOffre, RecuOffre
 │       ├── exception/   ExceptionLiveBid, OffreRefuseeException (+ RaisonRefus), PseudoDejaUtiliseException,
 │       │                SessionInvalideException, EnchereIntrouvableException, ValidationException
-│       ├── evenement/   EvenementEnchere, NotificationUtilisateur, TypeEvenement, TypeNotification   (phase 3)
-│       └── messagerie/  Destinations, LocalisateurJndi, CodecMessages                                (phase 3)
+│       ├── evenement/   EvenementEnchere, NotificationUtilisateur, TypeEvenement, TypeNotification
+│       └── messagerie/  Destinations, LocalisateurJndi, CodecMessages                             
 │       resources/       jndi.properties
 ├── livebid-serveur/
 │   └── tn.fss.livebid.serveur
@@ -203,13 +203,13 @@ livebid/                                   POM parent, mvnw, scripts .cmd, READM
 │       ├── domaine/     Enchere, Offre, StatutEnchere, EtatEnchere, ResultatOffre, ResultatCloture
 │       ├── service/     GestionnaireEncheres, GestionnaireSessions, MinuterieServeur
 │       ├── distant/     ServiceEncheresImpl, ConvertisseurDto
-│       └── messagerie/  PublicateurEvenements (interface), PublicateurJms (phase 3)
+│       └── messagerie/  PublicateurEvenements (interface), PublicateurJms
 └── livebid-client/
     └── tn.fss.livebid.client
         ├── ApplicationClient, LanceurClient
         ├── distant/     PasserelleRmi, ServeurIndisponibleException   appels RMI ; RemoteException → panne
         ├── outils/      ClientConsole        client texte de test (phase 2)
-        ├── messagerie/  AbonneEvenements     Topic + Queue privée (phase 3)
+        ├── messagerie/  AbonneEvenements     Topic + Queue privée
         ├── service/     ServicesClient       SEULE classe appelée par l'IHM ; travail hors thread JavaFX
         ├── etat/        MagasinEncheres, LigneEnchere, MagasinNotifications, EtatConnexion, HorlogeServeur
         └── ihm/         VueConnexion, VuePrincipale, VueMarche, VueDetailEnchere, DialogueNouvelleEnchere,
@@ -245,10 +245,10 @@ Aucun appel RMI sur le thread JavaFX (tâches `Task`), messages JMS remis au thr
 
 | Phase | Contenu | Terminé quand |
 |---|---|---|
-| 0 — Mise en place | POM parent + 3 modules, wrapper, `jndi.properties`, docs | `mvnw clean verify` passe, fenêtre JavaFX, broker démarré |
-| 1 — Domaine et verrous | `Enchere`, `GestionnaireEncheres`, anti-sniping, clôture, réserve, tests de concurrence | Tous les tests passent, 50 répétitions |
-| 2 — RMI | Interface distante, DTO, exceptions, `ServiceEncheresImpl`, sessions, registre | Deux processus enchérissent l'un contre l'autre |
-| 3 — JMS + JNDI + clôture | `LocalisateurJndi`, `CodecMessages`, publication sur thread dédié, `MinuterieServeur`, abonné client | Tout le cœur fonctionne sans IHM |
+| 0 — Mise en place ✅ | POM parent + 3 modules, wrapper, `jndi.properties`, docs | `mvnw clean verify` passe, fenêtre JavaFX, broker démarré |
+| 1 — Domaine et verrous ✅ | `Enchere`, `GestionnaireEncheres`, anti-sniping, clôture, réserve, tests de concurrence | Tous les tests passent, 50 répétitions |
+| 2 — RMI ✅ | Interface distante, DTO, exceptions, `ServiceEncheresImpl`, sessions, registre | Deux processus enchérissent l'un contre l'autre |
+| 3 — JMS + JNDI + clôture ✅ | `LocalisateurJndi`, `CodecMessages`, publication sur thread dédié, `MinuterieServeur`, abonné client | Tout le cœur fonctionne sans IHM |
 | 4 — IHM | Trois écrans, comptes à rebours, notifications, CSS | Scénario complet depuis l'IHM, 3 clients |
 | 5 — Robustesse | Reconnexion broker + resynchronisation, serveur indisponible, battements de cœur, arrêt propre | Pannes testées une par une |
 | 6 — Avancé | Proxy bidding, graphique, filtres | Si dans les temps |

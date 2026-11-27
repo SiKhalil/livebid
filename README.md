@@ -29,6 +29,10 @@ Vous fixez un **maximum secret**. Chaque fois que quelqu'un vous dépasse, le se
 | **Enchère automatique : duel gagné** | **Clôture : article vendu** |
 | ![Enchère automatique](docs/captures/enchere-automatique.png) | ![Enchère vendue](docs/captures/enchere-vendue.png) |
 
+**Test sur deux machines** — Windows (serveur, broker, alice) et Ubuntu (bob), en direct par le réseau ; vidéo : [docs/test-deux-machines.mp4](docs/test-deux-machines.mp4)
+
+![Deux machines](docs/captures/deux-machines.png)
+
 ## Rôle de chaque technologie
 
 | Technologie | Rôle dans LiveBid |
@@ -132,14 +136,14 @@ Détail des tests (automatiques et réels) : [docs/TESTING.md](docs/TESTING.md).
 | 4 — Interface JavaFX (connexion, marché, détail, création, alertes) | ✅ |
 | 5 — Robustesse : détection des pannes, reprises automatiques, messages clairs | ✅ |
 | 6 — Enchère automatique (maximum secret, duels, sous le même verrou) | ✅ |
-| 7 — Campagne de tests (charge, mode réseau, délais de garde) | ✅ — reste : test sur deux PC et test manuel de l'IHM |
+| 7 — Campagne de tests (charge, mode réseau, délais de garde, **deux machines** enregistré) | ✅ — reste : test manuel de l'IHM |
 | 8 — Documentation, démo en une commande, script vidéo | ✅ — reste : enregistrer la vidéo |
 
 ## Équipe
 
 | Membre | Contribution |
 |---|---|
-| Fattoum Mohamed Khalil | *à compléter honnêtement* |
-| Sammoudi Ameni | *à compléter honnêtement* |
+| Fattoum Mohamed Khalil | Conception et architecture ; développement du serveur (RMI, verrous, minuterie), de la messagerie (JMS, JNDI) et de l'interface JavaFX ; tests automatiques, campagne de tests et test sur deux machines ; documentation. Réalisé avec l'assistance d'un outil d'IA (Claude), dont le code a été relu, compris et testé. |
+| Sammoudi Ameni | Test manuel de l'interface (checklist de `docs/TESTING.md`) et vidéo de présentation — *prévu, à confirmer une fois réalisé*. |
 
 Groupe LSI3 1.2.

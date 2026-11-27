@@ -30,6 +30,11 @@ public final class VueConnexion extends StackPane {
     private static final Pattern PSEUDO = Pattern.compile("[A-Za-z0-9_]{3,20}");
 
     public VueConnexion(ServicesClient services, Runnable surConnecte, String messageInitial) {
+        this(services, surConnecte, messageInitial, "localhost");
+    }
+
+    /** @param hoteParDefaut adresse pré-remplie dans le champ « Serveur » */
+    public VueConnexion(ServicesClient services, Runnable surConnecte, String messageInitial, String hoteParDefaut) {
         getStyleClass().add("vue-connexion");
 
         Label logo = new Label("LiveBid");
@@ -38,7 +43,7 @@ public final class VueConnexion extends StackPane {
         sousTitre.getStyleClass().add("sous-titre");
 
         Label lHote = new Label("Serveur");
-        TextField hote = new TextField("localhost");
+        TextField hote = new TextField(hoteParDefaut);
         hote.setPromptText("localhost ou adresse IP");
         Label lPseudo = new Label("Pseudo");
         TextField pseudo = new TextField();

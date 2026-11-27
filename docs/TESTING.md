@@ -46,15 +46,22 @@ Broker ActiveMQ 6.3.3, serveur et clients lancés comme **processus séparés** 
 | E15 | **Charge** : 50 enchérisseurs × 100 offres | 5000 offres en 1,8 s ; 1909 acceptées, 0 erreur ; médiane 1,9 ms, 95e centile 48 ms ; **aucun événement perdu ni désordonné** | ✅ |
 | E16 | Serveur **bloqué** (répond à la connexion, plus jamais aux offres) — `OutilDelais` | L'offre échoue après **15,0 s** avec un message clair (au lieu d'attendre indéfiniment) | ✅ |
 | E17 | Fermeture de l'application pendant une déconnexion bloquée | L'application rend la main après **3,0 s** | ✅ |
+| E18 | **Deux machines** : Windows 11 (broker, serveur annoncé sur `192.168.1.149`, client alice) et **Ubuntu dans VirtualBox** (client bob, autre système, autre JVM), reliés par le réseau | bob se connecte à `192.168.1.149` (RMI 1099, JMS 61616) ; son offre de 250 est aussitôt dépassée par l'enchère automatique d'alice (260) ; son offre de 310 le met en tête ; alice reçoit « surenchéri » sur l'autre machine ; clôture visible des deux côtés. **Enregistré** : [docs/test-deux-machines.mp4](test-deux-machines.mp4) (62 s) | ✅ |
 
 ### Défaut trouvé et corrigé pendant la campagne
 
 **E13** a révélé un vrai problème : à la connexion, un utilisateur recevait de **vieilles notifications** de sessions de test précédentes. Les Queues sont persistantes, donc elles survivent au redémarrage du serveur, alors que les enchères (en mémoire) disparaissent.
 **Correction :** chaque démarrage du serveur a un identifiant d'instance, transmis à la connexion et inscrit dans chaque notification ; le client ignore celles d'une instance précédente (test automatique ajouté). Les notifications expirent en outre après 24 h dans le broker.
 
-## 3. À faire par l'équipe (non réalisable par l'assistant)
+### Comment E18 a été réalisé (et sa limite)
 
-### 3.1 Test sur deux machines
+La « machine 2 » est une VM Ubuntu (VirtualBox, réseau NAT) sur le même PC : système d'exploitation, JVM et bibliothèques JavaFX différents (Linux), connexion par l'adresse réseau de la machine 1. Les deux côtés ont été pilotés par des outils de test (`OutilTestDeuxMachines`, `OutilBobUbuntu`) qui actionnent les vrais contrôles de l'écran ; les deux écrans ont été enregistrés simultanément (ffmpeg côté Windows, enregistreur intégré de VirtualBox côté Ubuntu) puis assemblés côte à côte.
+**Limite :** le trafic de la VM passe par le NAT de VirtualBox (le serveur voit donc l'adresse de l'hôte) ; un test sur deux PC physiques distincts, avec le pare-feu Windows, reste recommandé (procédure ci-dessous).
+La notification Ubuntu « Connection failed » visible dans la vidéo provient de la seconde carte réseau de la VM (réseau interne non configuré), sans lien avec LiveBid.
+
+## 3. À faire par l'équipe
+
+### 3.1 Test sur deux PC physiques (facultatif, en complément de E18)
 
 | Étape | Machine serveur (ex. IP `192.168.1.10`) | Machine cliente |
 |---|---|---|

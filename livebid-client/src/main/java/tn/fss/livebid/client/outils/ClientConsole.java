@@ -60,6 +60,17 @@ public final class ClientConsole {
     private ClientConsole(PasserelleRmi passerelle, String urlBroker) {
         this.passerelle = passerelle;
         this.urlBroker = urlBroker;
+        passerelle.setEcouteurPresence(new PasserelleRmi.EcouteurPresence() {
+            @Override
+            public void serveurJoignable(boolean joignable) {
+                afficherAsynchrone(joignable ? "[serveur] de nouveau joignable" : "[serveur] injoignable…");
+            }
+
+            @Override
+            public void sessionPerdue() {
+                afficherAsynchrone("[serveur] session perdue (redémarrage du serveur ?) : tapez « connecter <pseudo> »");
+            }
+        });
     }
 
     public static void main(String[] args) throws IOException {

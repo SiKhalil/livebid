@@ -4,12 +4,13 @@ import java.math.BigDecimal;
 import java.rmi.NotBoundException;
 import java.rmi.RemoteException;
 import java.rmi.registry.LocateRegistry;
-import java.rmi.registry.Registry;
+import java.time.Duration;
 import java.util.List;
+import java.util.Objects;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
-import java.util.logging.Level;
 import java.util.logging.Logger;
 
 import tn.fss.livebid.commun.distant.ServiceEncheres;
@@ -32,45 +33,95 @@ import tn.fss.livebid.commun.exception.ValidationException;
  *       <b>stub</b>, puis ouvre une session.</li>
  *   <li>Chaque appel transforme une {@link RemoteException} (panne technique) en
  *       {@link ServeurIndisponibleException} ; les refus métier passent tels quels.</li>
- *   <li>Après la connexion, un thread démon envoie un <b>signe de vie</b> toutes les 10 s,
- *       pour que la session n'expire pas (le serveur l'expire après 30 s de silence).</li>
+ *   <li>Après la connexion, un thread démon envoie un <b>signe de vie</b> à intervalle régulier.
+ *       Il sert aussi de <b>détecteur de pannes</b> (voir {@link EcouteurPresence}).</li>
  * </ul>
  *
- * <p><b>Attention :</b> chaque méthode fait un appel réseau bloquant. L'IHM (phase 4) ne
- * devra jamais l'appeler depuis le thread JavaFX.</p>
+ * <h2>Détection des pannes par le signe de vie</h2>
+ * <ul>
+ *   <li>Le signe de vie échoue → serveur <b>injoignable</b> (arrêté, réseau coupé).</li>
+ *   <li>Il réussit de nouveau → serveur <b>de nouveau joignable</b>.</li>
+ *   <li>Si le serveur a <b>redémarré</b>, l'ancien stub ne fonctionne plus (l'objet distant
+ *       qu'il désigne n'existe plus) : on refait un {@code lookup} dans le registre. Le nouveau
+ *       serveur ne connaît pas notre jeton (son état était en mémoire) → <b>session perdue</b> :
+ *       l'utilisateur doit se reconnecter.</li>
+ * </ul>
+ *
+ * <p><b>Attention :</b> chaque méthode fait un appel réseau bloquant. L'IHM ne l'appelle jamais
+ * depuis le thread JavaFX.</p>
  */
 public final class PasserelleRmi implements AutoCloseable {
 
     private static final Logger JOURNAL = Logger.getLogger(PasserelleRmi.class.getName());
-    private static final long PERIODE_PRESENCE_S = 10;
+
+    static {
+        // Délai maximal d'attente d'une RÉPONSE RMI (par défaut : infini). Sans lui, un serveur
+        // bloqué (et non arrêté) immobiliserait le thread appelant pour toujours.
+        System.getProperties().putIfAbsent("sun.rmi.transport.tcp.responseTimeout", "15000");
+    }
+
+    /** Ce que le détecteur de pannes signale. Appelé sur le thread du signe de vie. */
+    public interface EcouteurPresence {
+        /** Le serveur ne répond plus ({@code false}) ou répond de nouveau ({@code true}). */
+        void serveurJoignable(boolean joignable);
+
+        /** Le serveur ne reconnaît plus la session (redémarrage, ou expiration). */
+        void sessionPerdue();
+    }
+
+    private static final EcouteurPresence AUCUN_ECOUTEUR = new EcouteurPresence() {
+        @Override
+        public void serveurJoignable(boolean joignable) {
+        }
+
+        @Override
+        public void sessionPerdue() {
+        }
+    };
 
     private final String hote;
     private final int port;
+    private final Duration periodePresence;
     private final ScheduledExecutorService presence = Executors.newSingleThreadScheduledExecutor(tache -> {
         Thread thread = new Thread(tache, "livebid-presence");
         thread.setDaemon(true);
         return thread;
     });
 
+    private volatile ScheduledFuture<?> signesDeVie;
     private volatile ServiceEncheres service;
     private volatile String jeton;
+    private volatile EcouteurPresence ecouteur = AUCUN_ECOUTEUR;
+    private volatile boolean joignable = true;
 
     public PasserelleRmi(String hote, int port) {
+        this(hote, port, Duration.ofSeconds(10));
+    }
+
+    /** @param periodePresence intervalle entre deux signes de vie (le serveur expire après 30 s) */
+    public PasserelleRmi(String hote, int port, Duration periodePresence) {
         this.hote = hote;
         this.port = port;
+        this.periodePresence = periodePresence;
+    }
+
+    public void setEcouteurPresence(EcouteurPresence ecouteur) {
+        this.ecouteur = Objects.requireNonNull(ecouteur);
     }
 
     /** Trouve le service dans le registre RMI et ouvre une session. */
     public InfosSession connecter(String pseudo)
             throws ServeurIndisponibleException, ValidationException, PseudoDejaUtiliseException {
         try {
-            Registry registre = LocateRegistry.getRegistry(hote, port);
-            ServiceEncheres stub = (ServiceEncheres) registre.lookup(ServiceEncheres.NOM_SERVICE);
+            ServiceEncheres stub = chercherService();
             InfosSession session = stub.connecter(pseudo);
             this.service = stub;
             this.jeton = session.jeton();
-            presence.scheduleAtFixedRate(this::signalerPresence,
-                    PERIODE_PRESENCE_S, PERIODE_PRESENCE_S, TimeUnit.SECONDS);
+            this.joignable = true;
+            arreterSignesDeVie(); // reconnexion après une session perdue : on repart de zéro
+            long periode = periodePresence.toMillis();
+            signesDeVie = presence.scheduleWithFixedDelay(this::signalerPresence, periode, periode,
+                    TimeUnit.MILLISECONDS);
             return session;
         } catch (NotBoundException e) {
             throw new ServeurIndisponibleException("Le registre RMI de " + adresse()
@@ -131,15 +182,59 @@ public final class PasserelleRmi implements AutoCloseable {
         jeton = null;
     }
 
+    // ------------------------------------------------------------ détecteur de pannes
+
     private void signalerPresence() {
-        try {
-            ServiceEncheres s = service;
-            if (s != null) {
-                s.signalerPresence(jeton);
-            }
-        } catch (RemoteException | SessionInvalideException e) {
-            JOURNAL.log(Level.WARNING, "Signe de vie non transmis : " + e.getMessage());
+        ServiceEncheres actuel = service;
+        if (actuel == null) {
+            return;
         }
+        try {
+            verifier(actuel);
+        } catch (RemoteException panne) {
+            // L'ancien stub ne marche plus : serveur arrêté… ou redémarré (nouvel objet distant).
+            try {
+                ServiceEncheres frais = chercherService();
+                verifier(frais);
+                service = frais;
+            } catch (RemoteException | NotBoundException toujoursEnPanne) {
+                changerJoignable(false);
+            }
+        }
+    }
+
+    /** Envoie un signe de vie ; signale « joignable » ou « session perdue » selon la réponse. */
+    private void verifier(ServiceEncheres s) throws RemoteException {
+        try {
+            s.signalerPresence(jeton);
+            changerJoignable(true);
+        } catch (SessionInvalideException e) {
+            changerJoignable(true);
+            arreterSignesDeVie();     // inutile de continuer : il faut se reconnecter
+            ecouteur.sessionPerdue();
+        }
+    }
+
+    private void arreterSignesDeVie() {
+        ScheduledFuture<?> tache = signesDeVie;
+        if (tache != null) {
+            tache.cancel(false);
+            signesDeVie = null;
+        }
+    }
+
+    private void changerJoignable(boolean nouveau) {
+        if (joignable != nouveau) {
+            joignable = nouveau;
+            JOURNAL.info(() -> "Serveur " + adresse() + (nouveau ? " de nouveau joignable" : " injoignable"));
+            ecouteur.serveurJoignable(nouveau);
+        }
+    }
+
+    // ------------------------------------------------------------ outils
+
+    private ServiceEncheres chercherService() throws RemoteException, NotBoundException {
+        return (ServiceEncheres) LocateRegistry.getRegistry(hote, port).lookup(ServiceEncheres.NOM_SERVICE);
     }
 
     private ServiceEncheres service() throws ServeurIndisponibleException {

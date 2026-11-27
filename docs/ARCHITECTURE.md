@@ -250,7 +250,7 @@ Aucun appel RMI sur le thread JavaFX (tâches `Task`), messages JMS remis au thr
 | 2 — RMI ✅ | Interface distante, DTO, exceptions, `ServiceEncheresImpl`, sessions, registre | Deux processus enchérissent l'un contre l'autre |
 | 3 — JMS + JNDI + clôture ✅ | `LocalisateurJndi`, `CodecMessages`, publication sur thread dédié, `MinuterieServeur`, abonné client | Tout le cœur fonctionne sans IHM |
 | 4 — IHM ✅ | Trois écrans, comptes à rebours, notifications, CSS | Scénario complet depuis l'IHM, 3 clients |
-| 5 — Robustesse | Reconnexion broker + resynchronisation, serveur indisponible, battements de cœur, arrêt propre | Pannes testées une par une |
+| 5 — Robustesse ✅ | Reconnexion broker + resynchronisation, serveur indisponible, battements de cœur, arrêt propre | Pannes testées une par une |
 | 6 — Avancé | Proxy bidding, graphique, filtres | Si dans les temps |
 | 7 — Campagne de tests | Checklist complète, deux machines si possible | Résultats honnêtes dans `docs/TESTING.md` |
 | 8 — README + vidéo | README final, schéma, vidéo de 2 min 30 | Vidéo prête |

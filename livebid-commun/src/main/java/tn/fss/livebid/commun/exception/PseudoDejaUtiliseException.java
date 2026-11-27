@@ -16,6 +16,7 @@ public class PseudoDejaUtiliseException extends ExceptionLiveBid {
     private static final long serialVersionUID = 1L;
 
     public PseudoDejaUtiliseException(String pseudo) {
-        super("Le pseudo « " + pseudo + " » est déjà connecté.");
+        super("Le pseudo « " + pseudo + " » est déjà connecté. S'il s'agit de vous après une fermeture "
+                + "brutale, réessayez dans 30 secondes (le temps que l'ancienne session expire).");
     }
 }

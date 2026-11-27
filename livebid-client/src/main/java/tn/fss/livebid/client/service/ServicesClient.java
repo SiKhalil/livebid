@@ -3,8 +3,14 @@ package tn.fss.livebid.client.service;
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.Objects;
+import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.ScheduledFuture;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 import java.util.function.Consumer;
 import java.util.logging.Logger;
 
@@ -57,6 +63,8 @@ import tn.fss.livebid.commun.messagerie.LocalisateurJndi;
 public final class ServicesClient implements AutoCloseable {
 
     private static final Logger JOURNAL = Logger.getLogger(ServicesClient.class.getName());
+    private static final String MESSAGE_SESSION_PERDUE =
+            "Le serveur a redémarré ou votre session a expiré : veuillez vous reconnecter.";
 
     /** Un appel RMI à exécuter sur un thread de travail. */
     @FunctionalInterface
@@ -79,7 +87,15 @@ public final class ServicesClient implements AutoCloseable {
         return thread;
     });
 
+    /** Réessais périodiques (abonnement JMS quand le broker était absent). */
+    private final ScheduledExecutorService minuterie = Executors.newSingleThreadScheduledExecutor(tache -> {
+        Thread thread = new Thread(tache, "livebid-reessais");
+        thread.setDaemon(true);
+        return thread;
+    });
+
     // ---- Thread JavaFX uniquement ----
+    private ScheduledFuture<?> reessaiJms;
     private PasserelleRmi passerelle;
     private AbonneEvenements abonne;
     private String pseudo;
@@ -104,12 +120,14 @@ public final class ServicesClient implements AutoCloseable {
         String urlBroker = hote.equalsIgnoreCase("localhost") || hote.equals("127.0.0.1")
                 ? null : Destinations.urlBroker(hote);
         AbonneEvenements.Ecouteur ecouteur = ecouteurJms();
+        PasserelleRmi.EcouteurPresence presence = ecouteurPresence();
 
         Task<Connexion> tache = new Task<>() {
             @Override
             protected Connexion call() throws Exception {
                 updateMessage("Connexion au serveur d'enchères (RMI)…");
                 PasserelleRmi p = new PasserelleRmi(hote, port);
+                p.setEcouteurPresence(presence);
                 InfosSession session;
                 try {
                     session = p.connecter(pseudoDemande);
@@ -154,9 +172,10 @@ public final class ServicesClient implements AutoCloseable {
             etat.setJms(c.abonne() != null ? Statut.CONNECTE : Statut.DECONNECTE);
             etat.setMessage(c.abonne() != null
                     ? "Connecté — mises à jour en direct actives."
-                    : "Connecté, mais le broker JMS est injoignable : pas de mises à jour en direct.");
+                    : "Connecté, mais le broker JMS est injoignable : nouvel essai toutes les 10 s.");
             if (c.erreurJms() != null) {
                 JOURNAL.warning(() -> "JMS indisponible : " + c.erreurJms());
+                planifierReessaiJms(c.session().pseudo(), urlBroker, ecouteur);
             }
             succes.run();
         });
@@ -167,6 +186,73 @@ public final class ServicesClient implements AutoCloseable {
         });
         travail.execute(tache);
         return tache;
+    }
+
+    /**
+     * Détecteur de pannes RMI (signe de vie de {@link PasserelleRmi}) : appelé sur le thread du
+     * signe de vie, on repasse donc au thread JavaFX.
+     */
+    private PasserelleRmi.EcouteurPresence ecouteurPresence() {
+        return new PasserelleRmi.EcouteurPresence() {
+            @Override
+            public void serveurJoignable(boolean joignable) {
+                Platform.runLater(() -> {
+                    if (passerelle == null) {
+                        return; // session déjà fermée
+                    }
+                    etat.setRmi(joignable ? Statut.CONNECTE : Statut.DECONNECTE);
+                    etat.setMessage(joignable
+                            ? "Serveur de nouveau joignable : resynchronisation…"
+                            : "Serveur d'enchères injoignable : nouvel essai automatique toutes les 10 s.");
+                    if (joignable) {
+                        resynchroniser(); // des changements ont pu avoir lieu pendant la coupure
+                    }
+                });
+            }
+
+            @Override
+            public void sessionPerdue() {
+                Platform.runLater(() -> {
+                    if (passerelle != null) {
+                        perdreSession(MESSAGE_SESSION_PERDUE);
+                    }
+                });
+            }
+        };
+    }
+
+    /**
+     * Le broker était absent à la connexion : on réessaie de s'abonner toutes les 10 s, sur un
+     * thread à part. Dès que ça marche, le direct démarre et l'état est resynchronisé.
+     */
+    private void planifierReessaiJms(String pseudoSession, String urlBroker, AbonneEvenements.Ecouteur ecouteur) {
+        reessaiJms = minuterie.scheduleWithFixedDelay(() -> {
+            AbonneEvenements candidat;
+            try {
+                candidat = new AbonneEvenements(new LocalisateurJndi(urlBroker), pseudoSession, ecouteur);
+                candidat.demarrer();
+            } catch (JMSException | NamingException e) {
+                return; // toujours absent : prochain essai dans 10 s
+            }
+            Platform.runLater(() -> {
+                if (pseudoSession.equals(pseudo) && abonne == null) {
+                    abonne = candidat;
+                    annulerReessaiJms();
+                    etat.setJms(Statut.CONNECTE);
+                    etat.setMessage("Broker JMS joignable : mises à jour en direct actives.");
+                    resynchroniser();
+                } else {
+                    candidat.close(); // la session a changé entre-temps
+                }
+            });
+        }, 10, 10, TimeUnit.SECONDS);
+    }
+
+    private void annulerReessaiJms() {
+        if (reessaiJms != null) {
+            reessaiJms.cancel(false);
+            reessaiJms = null;
+        }
     }
 
     /** Les messages JMS arrivent sur le thread JMS : on les repasse au thread JavaFX. */
@@ -229,7 +315,9 @@ public final class ServicesClient implements AutoCloseable {
         executer(PasserelleRmi::listerEncheres, liste -> {
             encheres.charger(liste);
             encheres.marquerDetailsPerimes();
-            etat.setMessage("Données resynchronisées avec le serveur.");
+            etat.setMessage(etat.jmsProperty().get() == Statut.CONNECTE
+                    ? "Données resynchronisées avec le serveur."
+                    : "Données resynchronisées — direct JMS toujours indisponible (nouvel essai automatique).");
         }, erreur -> etat.setMessage(messageErreur(erreur)));
     }
 
@@ -256,7 +344,7 @@ public final class ServicesClient implements AutoCloseable {
         tache.setOnFailed(e -> {
             Throwable erreur = tache.getException();
             if (erreur instanceof SessionInvalideException) {
-                perdreSession("Votre session a expiré : veuillez vous reconnecter.");
+                perdreSession(MESSAGE_SESSION_PERDUE);
                 return;
             }
             if (erreur instanceof ServeurIndisponibleException) {
@@ -287,6 +375,7 @@ public final class ServicesClient implements AutoCloseable {
     }
 
     private void reinitialiser() {
+        annulerReessaiJms();
         passerelle = null;
         abonne = null;
         pseudo = null;
@@ -297,11 +386,27 @@ public final class ServicesClient implements AutoCloseable {
         etat.setJms(Statut.DECONNECTE);
     }
 
-    /** Fermeture de l'application : déconnexion propre (bloquant quelques instants au plus). */
+    /**
+     * Fermeture de l'application : déconnexion propre, mais <b>3 s au plus</b>. Si le serveur ou
+     * le broker est injoignable, on n'attend pas : la session expirera seule côté serveur.
+     */
     @Override
     public void close() {
-        fermer(passerelle, abonne);
+        annulerReessaiJms();
+        PasserelleRmi p = passerelle;
+        AbonneEvenements a = abonne;
+        Future<?> fermeture = travail.submit(() -> fermer(p, a));
+        try {
+            fermeture.get(3, TimeUnit.SECONDS);
+        } catch (TimeoutException e) {
+            JOURNAL.warning("Déconnexion trop longue (serveur ou broker injoignable) : abandon.");
+        } catch (ExecutionException e) {
+            JOURNAL.warning(() -> "Déconnexion incomplète : " + e.getCause());
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
         travail.shutdownNow();
+        minuterie.shutdownNow();
         horloge.arreter();
     }
 

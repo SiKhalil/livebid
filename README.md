@@ -70,6 +70,18 @@ Le serveur démarre même si le broker n'est pas lancé : les enchères fonction
 
 (Autoriser les ports 1099 et 1100 dans le pare-feu Windows de la machine serveur.)
 
+## Tolérance aux pannes
+
+| Panne | Comportement |
+|---|---|
+| Broker JMS arrêté | Les enchères continuent via RMI ; voyant JMS rouge ; reconnexion automatique puis resynchronisation |
+| Broker absent à la connexion d'un client | Nouvel essai d'abonnement toutes les 10 s, sans intervention |
+| Serveur arrêté | Détecté par le signe de vie (≤ 10 s) : voyant RMI rouge, bouton « Enchérir » désactivé ; reprise automatique à son retour |
+| Serveur redémarré (état perdu) | Retour à l'écran de connexion avec un message clair |
+| Client fermé brutalement | Sa session expire après 30 s ; ses notifications l'attendent dans sa Queue persistante |
+
+Détail des tests (automatiques et réels) : [docs/TESTING.md](docs/TESTING.md).
+
 ## Structure du dépôt
 
 | Module | Contenu |
@@ -87,7 +99,8 @@ Le serveur démarre même si le broker n'est pas lancé : les enchères fonction
 | 2 — RMI (contrat, serveur, sessions, client texte) | ✅ |
 | 3 — JMS + JNDI (Topic public, Queues privées, publication sur thread dédié) | ✅ |
 | 4 — Interface JavaFX (connexion, marché, détail, création, alertes) | ✅ |
-| 5 — Robustesse et reprise sur panne | à venir |
+| 5 — Robustesse : détection des pannes, reprises automatiques, messages clairs | ✅ |
+| 6 — Fonctionnalités avancées (enchère automatique…) | à venir |
 
 ## Équipe
 

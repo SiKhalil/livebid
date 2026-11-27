@@ -29,6 +29,8 @@ import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.util.Duration;
 
+import tn.fss.livebid.client.distant.ServeurIndisponibleException;
+import tn.fss.livebid.client.etat.EtatConnexion;
 import tn.fss.livebid.client.etat.LigneEnchere;
 import tn.fss.livebid.client.service.ServicesClient;
 import tn.fss.livebid.commun.dto.ResumeEnchere;
@@ -81,6 +83,12 @@ public final class VueDetailEnchere extends StackPane {
     public VueDetailEnchere(ServicesClient services) {
         this.services = services;
         getStyleClass().add("vue-detail");
+        // Serveur perdu ou retrouvé : le bouton « Enchérir » suit immédiatement
+        services.etat().rmiProperty().addListener(obs -> {
+            if (suivie != null) {
+                afficherEtat();
+            }
+        });
 
         titre.getStyleClass().add("detail-titre");
         sousTitre.getStyleClass().add("aide");
@@ -204,13 +212,16 @@ public final class VueDetailEnchere extends StackPane {
             clignoter(badgeProlongee); // attire l'œil : l'enchère vient d'être prolongée
         }
 
-        boolean peutEncherir = ouverte && reste > 0 && !r.vendeur().equals(moi) && !r.vendeur().isEmpty()
+        boolean serveurJoignable = services.etat().rmiProperty().get() == EtatConnexion.Statut.CONNECTE;
+        boolean peutEncherir = ouverte && reste > 0 && serveurJoignable && !r.vendeur().equals(moi)
                 && !(moi != null && moi.equals(r.meneur()));
         encherir.setDisable(!peutEncherir || envoiEnCours);
         plusPas.setDisable(!peutEncherir || envoiEnCours);
         montant.setDisable(!peutEncherir || envoiEnCours);
 
-        if (!ouverte) {
+        if (ouverte && !serveurJoignable) {
+            indication.setText("Serveur injoignable : les offres reprendront dès son retour.");
+        } else if (!ouverte) {
             indication.setText(vendue ? "Enchère terminée — remportée par " + r.meneur() + " pour "
                     + Formats.montant(r.prixActuel()) + "." : "Enchère terminée — article invendu.");
         } else if (r.vendeur().equals(moi)) {
@@ -261,7 +272,16 @@ public final class VueDetailEnchere extends StackPane {
                 if (erreur instanceof OffreRefuseeException refus && refus.getMinimumProchaineOffre() != null) {
                     montant.setText(refus.getMinimumProchaineOffre().toPlainString());
                 }
-                afficherRetour("✗ " + ServicesClient.messageErreur(erreur), ERREUR);
+                if (erreur instanceof ServeurIndisponibleException) {
+                    // Cas délicat : la connexion a coupé PENDANT l'appel. L'offre a pu arriver au
+                    // serveur (et la réponse se perdre)… ou pas. On ne devine pas : l'état sera
+                    // relu sur le serveur dès son retour. Renvoyer la même offre serait sans
+                    // danger : le serveur la refuserait (« déjà en tête » ou « trop basse »).
+                    afficherRetour("✗ Connexion perdue pendant l'envoi : l'offre n'a peut-être pas été reçue. "
+                            + "L'enchère sera vérifiée auprès du serveur dès son retour.", ERREUR);
+                } else {
+                    afficherRetour("✗ " + ServicesClient.messageErreur(erreur), ERREUR);
+                }
                 afficherEtat();
             }
         });

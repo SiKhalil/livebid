@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Module "client" : application JavaFX (vendeurs ET enchérisseurs).
+  Lancement : client.cmd (IHM) ou client-console.cmd (client texte de test RMI),
+  à la racine du projet.
+-->
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>tn.fss.livebid</groupId>
+        <artifactId>livebid</artifactId>
+        <version>1.0.0-SNAPSHOT</version>
+    </parent>
+
+    <artifactId>livebid-client</artifactId>
+    <name>LiveBid - Client JavaFX</name>
+
+    <dependencies>
+        <dependency>
+            <groupId>tn.fss.livebid</groupId>
+            <artifactId>livebid-commun</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.openjfx</groupId>
+            <artifactId>javafx-controls</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.slf4j</groupId>
+            <artifactId>slf4j-simple</artifactId>
+            <scope>runtime</scope>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <plugins>
+            <!-- IHM JavaFX : mvnw -pl livebid-client javafx:run -->
+            <plugin>
+                <groupId>org.openjfx</groupId>
+                <artifactId>javafx-maven-plugin</artifactId>
+                <configuration>
+                    <mainClass>tn.fss.livebid.client.ApplicationClient</mainClass>
+                    <options>
+                        <!-- Évite l'avertissement "restricted method" de JavaFX sur JDK 24+ -->
+                        <option>--enable-native-access=javafx.graphics</option>
+                    </options>
+                </configuration>
+            </plugin>
+            <!-- Client texte de test : mvnw -pl livebid-client exec:java -->
+            <plugin>
+                <groupId>org.codehaus.mojo</groupId>
+                <artifactId>exec-maven-plugin</artifactId>
+                <configuration>
+                    <mainClass>tn.fss.livebid.client.outils.ClientConsole</mainClass>
+                </configuration>
+            </plugin>
+        </plugins>
+    </build>
+</project>

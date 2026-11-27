@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Module "commun" : le CONTRAT partagé entre le serveur et les clients.
+  RMI exige que l'interface distante et les objets échangés (DTO, exceptions)
+  existent à l'identique des deux côtés : ils vivent donc ici, dans un seul jar.
+-->
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>tn.fss.livebid</groupId>
+        <artifactId>livebid</artifactId>
+        <version>1.0.0-SNAPSHOT</version>
+    </parent>
+
+    <artifactId>livebid-commun</artifactId>
+    <name>LiveBid - Commun (contrat partagé)</name>
+
+    <dependencies>
+        <dependency>
+            <groupId>org.apache.activemq</groupId>
+            <artifactId>activemq-client</artifactId>
+        </dependency>
+    </dependencies>
+</project>

@@ -1,0 +1,12 @@
+# Build Maven
+target/
+
+# IntelliJ IDEA
+.idea/
+*.iml
+out/
+
+# Divers
+*.log
+.DS_Store
+Thumbs.db

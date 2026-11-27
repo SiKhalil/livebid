@@ -1,0 +1,86 @@
+# LiveBid — Plateforme d'enchères en temps réel répartie
+
+> Mini-projet **Développement d'applications réparties** — LSI3, Faculté des Sciences de Sfax, 2026–2027
+> Technologies réparties : **RMI · JMS (ActiveMQ) · JNDI** — Interface : **JavaFX**
+
+🚧 *Projet en cours de développement — ce README est complété au fil des phases.*
+
+## Le projet
+
+Plusieurs utilisateurs, chacun avec son client JavaFX, créent des enchères chronométrées et enchérissent en direct. Le serveur valide chaque offre de façon atomique ; les prix, prolongations et notifications (« vous avez été surenchéri », « vous avez gagné ») arrivent instantanément chez tous les clients concernés.
+
+Points forts : validation concurrente sûre, **anti-sniping** (une offre de dernière seconde prolonge l'enchère), **prix de réserve**, **notifications livrées même après une déconnexion**.
+
+## Rôle de chaque technologie
+
+| Technologie | Rôle dans LiveBid |
+|---|---|
+| **RMI** | Commandes synchrones client → serveur : connexion, création, consultation, **enchère** (réponse ou refus immédiat) |
+| **JMS — Topic** | Diffusion asynchrone à tous les clients : nouvelle enchère, nouveau prix, prolongation, clôture |
+| **JMS — Queue** | Notifications privées et persistantes par utilisateur : surenchéri, gagné, vendu |
+| **JNDI** | Recherche par nom de la ConnectionFactory, du Topic et des Queues (`jndi.properties`) |
+
+Détails complets : [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+
+## Prérequis
+
+- **JDK 25** (JDK ≥ 17 pour ActiveMQ 6, ≥ 23 pour JavaFX 25)
+- **Apache ActiveMQ Classic 6.3.3** — <https://activemq.apache.org/components/classic/download>
+- Maven n'est **pas** nécessaire : le projet fournit le wrapper `mvnw`
+
+## Compilation et tests
+
+```powershell
+.\mvnw.cmd clean install
+```
+
+## Lancement
+
+Chaque composant tourne dans **son propre processus** (un terminal chacun), depuis la racine du projet :
+
+| Ordre | Composant | Commande |
+|---|---|---|
+| 1 | Broker JMS *(à partir de la phase 3)* | dans le dossier d'ActiveMQ : `bin\activemq start` |
+| 2 | Serveur (registre RMI, port 1099) | `.\serveur.cmd` |
+| 3 | Client texte de test (autant que voulu) | `.\client-console.cmd` puis `aide` |
+| 3 | Client JavaFX | `.\client.cmd` — ou, dans IntelliJ, la classe `LanceurClient` |
+
+Exemple avec le client texte : `connecter alice`, `creer 100 5 120 Vélo de route`, puis dans un autre terminal `connecter bob`, `offrir 1 100`, `voir 1`.
+
+**Démo sur deux machines :** lancer le serveur avec l'adresse IP de sa machine sur le réseau local, puis donner cette adresse aux clients :
+
+```powershell
+.\serveur.cmd -Djava.rmi.server.hostname=192.168.1.10
+```
+```powershell
+.\client-console.cmd 192.168.1.10
+```
+
+(Autoriser les ports 1099 et 1100 dans le pare-feu Windows de la machine serveur.)
+
+## Structure du dépôt
+
+| Module | Contenu |
+|---|---|
+| `livebid-commun` | Contrat partagé : interface RMI `ServiceEncheres`, DTO, exceptions, configuration JNDI |
+| `livebid-serveur` | Serveur : registre RMI, sessions, règles et verrous des enchères, clôture planifiée |
+| `livebid-client` | Client : passerelle RMI, client texte de test, client JavaFX |
+
+## Avancement
+
+| Phase | État |
+|---|---|
+| 0 — Mise en place | ✅ |
+| 1 — Règles d'enchère et verrous | ✅ |
+| 2 — RMI (contrat, serveur, sessions, client texte) | ✅ |
+| 3 — JMS + JNDI | à venir |
+| 4 — Interface JavaFX | à venir |
+
+## Équipe
+
+| Membre | Contribution |
+|---|---|
+| Fattoum Mohamed Khalil | *à compléter honnêtement* |
+| Sammoudi Ameni | *à compléter honnêtement* |
+
+Groupe LSI3 1.2.

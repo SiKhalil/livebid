@@ -1,5 +1,9 @@
 # LiveBid — Script de la vidéo (2 min 30)
 
+> **Vidéo enregistrée : [video-presentation.mp4](video-presentation.mp4)** (2 min 22, 1920 × 1080, légendes en français, sans voix). Elle suit ce déroulé : titre, architecture, puis les vrais clients d'alice et de bob côte à côte (création, offre, refus, enchère automatique, alerte privée, anti-sniping, clôture, panne du broker), et l'écran final.
+> Elle a été jouée et filmée automatiquement par l'outil `OutilVideoDemo` (sources de test) : `java … OutilVideoDemo$Lanceur <ffmpeg.exe> <sortie.mp4> <dossier ActiveMQ>`, broker et serveur démarrés.
+> Pour une version **commentée**, il suffit d'enregistrer sa voix sur cette vidéo en suivant le texte ci-dessous.
+
 > Grille : **démonstration claire (2 pts)** + **architecture, justification des choix, interactions et répartition des rôles (2 pts)** + **dépôt à l'heure (1 pt)**. Une présentation sans démo ni recul technique vaut 0.
 > Durée imposée : **entre 2 et 3 minutes**. Visez 2 min 30 (≈ 330 mots parlés).
 
@@ -22,7 +26,7 @@
 | **1:30 – 1:55** | Carol active une enchère automatique ; Bob est surenchéri : toast orange | « Carol active une enchère automatique avec un maximum secret : le serveur enchérit pour elle. Bob est surenchéri et reçoit une notification privée par sa Queue JMS. » |
 | **1:55 – 2:15** | Fin de l'enchère : une offre à 5 s de la fin → « PROLONGÉE », puis « VENDUE » | « Une offre dans les dernières secondes prolonge l'enchère — c'est l'anti-sniping. À la clôture, le gagnant et la vendeuse sont prévenus. » |
 | **2:15 – 2:30** | Arrêter le broker (console) : voyant JMS rouge, une offre passe quand même ; le relancer : voyant vert | « Si le broker tombe, les enchères continuent par RMI ; le direct reprend tout seul à son retour. » |
-| **2:30 – 2:45** | Écran final : dépôt GitHub, répartition des rôles | « Le code, la documentation et 250 tests automatiques sont sur GitHub. [Répartition des rôles — **dire la vérité** : qui a fait quoi.] Merci. » |
+| **2:30 – 2:45** | Écran final : dépôt GitHub, répartition des rôles | « Le code, la documentation et 251 tests automatiques sont sur GitHub. [Répartition des rôles — **dire la vérité** : qui a fait quoi.] Merci. » |
 
 ## Conseils
 

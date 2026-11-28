@@ -11,6 +11,8 @@
 
 Compile le projet, démarre le broker ActiveMQ et le serveur, puis ouvre 3 clients JavaFX : connectez-les avec trois pseudos différents (`alice`, `bob`, `carol`). Le dossier d'ActiveMQ est lu dans la variable `ACTIVEMQ_HOME` (voir [Prérequis](#prérequis)).
 
+▶ **Vidéo de présentation** (2 min 22) : [docs/video-presentation.mp4](docs/video-presentation.mp4) — 📘 **Guide rapide** (lancer, tester sur plusieurs appareils) : [docs/GUIDE.md](docs/GUIDE.md)
+
 ## Le projet
 
 Plusieurs utilisateurs, chacun avec son client JavaFX, créent des enchères chronométrées et enchérissent en direct. Le serveur valide chaque offre de façon atomique ; les prix, prolongations et notifications (« vous avez été surenchéri », « vous avez gagné ») arrivent instantanément chez tous les clients concernés.
@@ -57,7 +59,8 @@ flowchart LR
 | Document | Contenu |
 |---|---|
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Architecture, flux de communication, concurrence, choix techniques |
-| [docs/TESTING.md](docs/TESTING.md) | 250 tests automatiques, essais réels, charge, pannes, limites |
+| [docs/GUIDE.md](docs/GUIDE.md) | **Guide rapide** : le projet en bref, lancer, tester sur un ou plusieurs appareils |
+| [docs/TESTING.md](docs/TESTING.md) | 251 tests automatiques, essais réels, charge, pannes, vérification de l'IHM, limites |
 | [docs/SOUTENANCE.md](docs/SOUTENANCE.md) | Questions-réponses de soutenance, code à montrer |
 | [docs/VIDEO.md](docs/VIDEO.md) | Script de la vidéo de présentation |
 
@@ -136,14 +139,14 @@ Détail des tests (automatiques et réels) : [docs/TESTING.md](docs/TESTING.md).
 | 4 — Interface JavaFX (connexion, marché, détail, création, alertes) | ✅ |
 | 5 — Robustesse : détection des pannes, reprises automatiques, messages clairs | ✅ |
 | 6 — Enchère automatique (maximum secret, duels, sous le même verrou) | ✅ |
-| 7 — Campagne de tests (charge, mode réseau, délais de garde, **deux machines** enregistré) | ✅ — reste : test manuel de l'IHM |
-| 8 — Documentation, démo en une commande, script vidéo | ✅ — reste : enregistrer la vidéo |
+| 7 — Campagne de tests (charge, mode réseau, délais de garde, deux machines, vérification de l'IHM) | ✅ |
+| 8 — Documentation, guide, démo en une commande, vidéo de présentation | ✅ |
 
 ## Équipe
 
 | Membre | Contribution |
 |---|---|
-| Fattoum Mohamed Khalil | Conception et architecture ; développement du serveur (RMI, verrous, minuterie), de la messagerie (JMS, JNDI) et de l'interface JavaFX ; tests automatiques, campagne de tests et test sur deux machines ; documentation. Réalisé avec l'assistance d'un outil d'IA (Claude), dont le code a été relu, compris et testé. |
-| Sammoudi Ameni | Test manuel de l'interface (checklist de `docs/TESTING.md`) et vidéo de présentation — *prévu, à confirmer une fois réalisé*. |
+| Fattoum Mohamed Khalil | Conception et architecture ; développement du serveur (RMI, verrous, minuterie), de la messagerie (JMS, JNDI) et de l'interface JavaFX ; tests automatiques, campagne de tests, test sur deux machines et vérification de l'IHM ; documentation et vidéo de présentation. Réalisé avec l'assistance d'un outil d'IA (Claude), dont le code a été relu, compris et testé. |
+| Sammoudi Ameni | Binôme du projet. |
 
 Groupe LSI3 1.2.

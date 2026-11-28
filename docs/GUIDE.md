@@ -23,7 +23,7 @@ Trois sortes de programmes, qui peuvent tourner sur des machines différentes :
 
 Fonctions : prix de réserve, **anti-sniping** (une offre dans les 10 dernières secondes prolonge l'enchère), **enchère automatique** (un maximum secret, le serveur enchérit pour vous), reprise automatique après une panne du broker ou du serveur.
 
-▶ **Vidéo de présentation** (2 min 22) : [video-presentation.mp4](video-presentation.mp4)
+▶ **Vidéo de présentation commentée** (2 min 36) : [video-presentation.mp4](video-presentation.mp4)
 
 ## 2. Ce qu'il faut installer
 

@@ -11,7 +11,7 @@
 
 Compile le projet, démarre le broker ActiveMQ et le serveur, puis ouvre 3 clients JavaFX : connectez-les avec trois pseudos différents (`alice`, `bob`, `carol`). Le dossier d'ActiveMQ est lu dans la variable `ACTIVEMQ_HOME` (voir [Prérequis](#prérequis)).
 
-▶ **Vidéo de présentation** (2 min 22) : [docs/video-presentation.mp4](docs/video-presentation.mp4) — 📘 **Guide rapide** (lancer, tester sur plusieurs appareils) : [docs/GUIDE.md](docs/GUIDE.md)
+▶ **Vidéo de présentation commentée** (2 min 36) : [docs/video-presentation.mp4](docs/video-presentation.mp4) — 📘 **Guide rapide** (lancer, tester sur plusieurs appareils) : [docs/GUIDE.md](docs/GUIDE.md)
 
 ## Le projet
 

@@ -140,6 +140,8 @@ public final class VueDetailEnchere extends StackPane {
         // Dans une VBox, un texte « à la ligne » doit pouvoir prendre la hauteur dont il a besoin
         infoAuto.setMinHeight(Region.USE_PREF_SIZE);
         retour.setMinHeight(Region.USE_PREF_SIZE);
+        indication.setWrapText(true);
+        indication.setMinHeight(Region.USE_PREF_SIZE);
         Label titreAuto = new Label("Enchère automatique");
         titreAuto.getStyleClass().add("titre-auto");
         HBox saisieAuto = new HBox(8, maximumAuto, libelle("TND"), activerAuto);

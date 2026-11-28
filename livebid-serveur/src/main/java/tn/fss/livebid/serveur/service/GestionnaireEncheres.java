@@ -143,7 +143,7 @@ public final class GestionnaireEncheres {
         synchronized (enchere) {                    // ── début de la section critique ──
             long maintenant = horloge.millis();      // heure lue SOUS le verrou
             List<ResultatOffre> resultats = enchere.appliquerOffre(encherisseur, montant, maintenant, parametres);
-            resultats.forEach(publicateur::offrePlacee); // mise en file seulement : ordre garanti
+            annoncer(resultats); // mise en file seulement : ordre garanti
             return resultats;
         }                                            // ── fin : verrou rendu, même en cas d'exception ──
     }
@@ -163,8 +163,25 @@ public final class GestionnaireEncheres {
         synchronized (enchere) {
             long maintenant = horloge.millis();
             List<ResultatOffre> resultats = enchere.definirEnchereAuto(pseudo, maximum, maintenant, parametres);
-            resultats.forEach(publicateur::offrePlacee);
+            annoncer(resultats);
             return enchere.etat();
+        }
+    }
+
+    /**
+     * Annonce les offres d'une même opération, dans l'ordre. Un meneur que son enchère
+     * automatique remet aussitôt en tête n'a jamais vraiment perdu la tête : on ne lui envoie
+     * donc pas « vous avez été surenchéri » (il serait faux, et inquiétant).
+     */
+    private void annoncer(List<ResultatOffre> resultats) {
+        if (resultats.isEmpty()) {
+            return;
+        }
+        String meneurFinal = resultats.getLast().encherisseur();
+        for (ResultatOffre r : resultats) {
+            publicateur.offrePlacee(meneurFinal.equals(r.ancienMeneur())
+                    ? new ResultatOffre(r.apres(), r.encherisseur(), null, r.prolongee())
+                    : r);
         }
     }
 

@@ -16,6 +16,7 @@ import javafx.scene.control.ListView;
 import javafx.scene.control.TextField;
 import javafx.scene.control.ToggleButton;
 import javafx.scene.control.ToggleGroup;
+import javafx.scene.layout.FlowPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
@@ -62,13 +63,15 @@ public final class VueMarche extends VBox {
         titre.getStyleClass().add("titre-section");
 
         ToggleGroup groupe = new ToggleGroup();
-        HBox boutonsFiltre = new HBox();
+        // FlowPane : fenêtre étroite (panneau d'alertes ouvert) → les filtres passent à la ligne au lieu d'être tronqués
+        FlowPane boutonsFiltre = new FlowPane(0, 4);
         boutonsFiltre.getStyleClass().add("filtres");
         for (Filtre f : Filtre.values()) {
             ToggleButton bouton = new ToggleButton(f.libelle);
             bouton.setToggleGroup(groupe);
             bouton.setUserData(f);
             bouton.setSelected(f == Filtre.TOUTES);
+            bouton.setMinWidth(Region.USE_PREF_SIZE);
             boutonsFiltre.getChildren().add(bouton);
         }
         groupe.selectedToggleProperty().addListener((obs, avant, apres) -> {
@@ -145,12 +148,25 @@ public final class VueMarche extends VBox {
             prix.getStyleClass().add("carte-prix");
             temps.getStyleClass().add("carte-temps");
             badge.getStyleClass().add("badge");
+            // Liste étroite (fenêtre minimale, alertes ouvertes) : la carte prend la largeur de la
+            // liste (largeur préférée nulle), les textes de gauche passent à la ligne, et le prix,
+            // le temps et le badge, à droite, ne sont jamais coupés.
+            setPrefWidth(0);
+            for (Label l : new Label[] {titre, vendeur, offres}) {
+                l.setWrapText(true);
+                l.setMinHeight(Region.USE_PREF_SIZE);
+            }
+            for (Label l : new Label[] {prix, temps, badge}) {
+                l.setMinWidth(Region.USE_PREF_SIZE);
+            }
+            badge.managedProperty().bind(badge.visibleProperty());
             VBox gauche = new VBox(2, titre, vendeur, offres);
-            VBox droite = new VBox(2, prix, temps);
+            gauche.setMinWidth(0);
+            HBox.setHgrow(gauche, Priority.ALWAYS);
+            VBox droite = new VBox(4, prix, temps, badge);
             droite.setAlignment(Pos.CENTER_RIGHT);
-            Region espace = new Region();
-            HBox.setHgrow(espace, Priority.ALWAYS);
-            carte = new HBox(10, gauche, espace, badge, droite);
+            droite.setMinWidth(Region.USE_PREF_SIZE);
+            carte = new HBox(10, gauche, droite);
             carte.setAlignment(Pos.CENTER_LEFT);
             carte.getStyleClass().add("carte-enchere");
             setContentDisplay(ContentDisplay.GRAPHIC_ONLY);

@@ -77,6 +77,18 @@ class EnchereAutoTest {
     }
 
     @Test
+    @DisplayName("Meneur aussitôt remis en tête par son automatique : pas d'alerte « surenchéri » pour lui")
+    void pasDAlerteSiLAutomatiqueReprendLaTete() throws Exception {
+        gestionnaire.definirEnchereAuto("bob", id, tnd("200"));       // 1 offre annoncée : bob à 100
+        gestionnaire.placerOffreAvecReponses("carol", id, tnd("150")); // carol 150, puis bob 155
+
+        List<ResultatOffre> annoncees = publicateur.offres();
+        assertEquals(3, annoncees.size());                 // toutes les offres sont bien diffusées
+        assertNull(annoncees.get(1).ancienMeneur());       // bob n'est pas prévenu : il n'a pas perdu la tête
+        assertEquals("carol", annoncees.get(2).ancienMeneur()); // carol, elle, est surenchérie
+    }
+
+    @Test
     @DisplayName("Offre manuelle au-dessus du maximum : l'automatique ne peut plus répondre")
     void offreManuelleAuDessus() throws Exception {
         gestionnaire.definirEnchereAuto("bob", id, tnd("200"));

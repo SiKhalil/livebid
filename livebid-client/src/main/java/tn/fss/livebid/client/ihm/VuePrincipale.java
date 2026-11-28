@@ -79,9 +79,13 @@ public final class VuePrincipale extends StackPane {
         entete.setAlignment(Pos.CENTER_LEFT);
         entete.getStyleClass().add("entete");
 
-        BorderPane cadre = new BorderPane(centre);
+        // Les alertes s'ouvrent en tiroir PAR-DESSUS le détail : le marché et le détail gardent
+        // leur largeur, même dans une fenêtre de taille minimale.
+        alertes.setMaxWidth(Region.USE_PREF_SIZE);
+        StackPane centreEtAlertes = new StackPane(centre, alertes);
+        StackPane.setAlignment(alertes, Pos.CENTER_RIGHT);
+        BorderPane cadre = new BorderPane(centreEtAlertes);
         cadre.setTop(entete);
-        cadre.setRight(alertes);
         cadre.setBottom(new BarreEtat(services.etat(), services.horloge()));
 
         getChildren().addAll(cadre, toasts);

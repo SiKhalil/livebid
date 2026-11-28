@@ -136,6 +136,7 @@
     -fx-background-color: -lb-surface;
     -fx-padding: 14;
     -fx-border-color: transparent transparent transparent -lb-bordure;
+    -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.18), 16, 0, -4, 0); /* tiroir posé sur le contenu */
 }
 .alerte { -fx-padding: 6 8; -fx-background-radius: 6; -fx-border-width: 0 0 0 4; }
 .alerte-surencheri { -fx-border-color: -lb-alerte; -fx-background-color: #fffbeb; }

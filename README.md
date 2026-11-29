@@ -146,7 +146,7 @@ Détail des tests (automatiques et réels) : [docs/TESTING.md](docs/TESTING.md).
 
 | Membre | Contribution |
 |---|---|
-| Fattoum Mohamed Khalil | Conception et architecture ; développement du serveur (RMI, verrous, minuterie), de la messagerie (JMS, JNDI) et de l'interface JavaFX ; tests automatiques, campagne de tests, test sur deux machines et vérification de l'IHM ; documentation et vidéo de présentation. Réalisé avec l'assistance d'un outil d'IA (Claude), dont le code a été relu, compris et testé. |
-| Sammoudi Ameni | Binôme du projet. |
+| Fattoum Mohamed Khalil | Conception et architecture ; développement du serveur (RMI, verrous, minuterie), de la messagerie (JMS, JNDI) et de l'interface JavaFX  |
+| Sammoudi Ameni | tests automatiques, campagne de tests, test sur deux machines et vérification de l'IHM ; documentation et vidéo de présentation. |
 
 Groupe LSI3 1.2.

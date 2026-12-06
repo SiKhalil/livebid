@@ -127,5 +127,3 @@ Le client contacte le serveur (RMI) **et** le broker (JMS) à cette même adress
 | [README.md](../README.md) | Présentation, captures, commandes |
 | [ARCHITECTURE.md](ARCHITECTURE.md) | Architecture, flux, concurrence, choix techniques |
 | [TESTING.md](TESTING.md) | Tout ce qui a été testé, comment, avec quel résultat |
-| [SOUTENANCE.md](SOUTENANCE.md) | Questions-réponses pour l'entretien |
-| [VIDEO.md](VIDEO.md) | Déroulé de la vidéo de présentation |

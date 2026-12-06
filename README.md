@@ -61,8 +61,6 @@ flowchart LR
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Architecture, flux de communication, concurrence, choix techniques |
 | [docs/GUIDE.md](docs/GUIDE.md) | **Guide rapide** : le projet en bref, lancer, tester sur un ou plusieurs appareils |
 | [docs/TESTING.md](docs/TESTING.md) | 251 tests automatiques, essais réels, charge, pannes, vérification de l'IHM, limites |
-| [docs/SOUTENANCE.md](docs/SOUTENANCE.md) | Questions-réponses de soutenance, code à montrer |
-| [docs/VIDEO.md](docs/VIDEO.md) | Script de la vidéo de présentation |
 
 ## Prérequis
 

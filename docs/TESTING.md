@@ -48,7 +48,7 @@ Broker ActiveMQ 6.3.3, serveur et clients lancés comme **processus séparés** 
 | E17 | Fermeture de l'application pendant une déconnexion bloquée | L'application rend la main après **3,0 s** | ✅ |
 | E18 | **Deux machines** : Windows 11 (broker, serveur annoncé sur `192.168.1.149`, client alice) et **Ubuntu dans VirtualBox** (client bob, autre système, autre JVM), reliés par le réseau | bob se connecte à `192.168.1.149` (RMI 1099, JMS 61616) ; son offre de 250 est aussitôt dépassée par l'enchère automatique d'alice (260) ; son offre de 310 le met en tête ; alice reçoit « surenchéri » sur l'autre machine ; clôture visible des deux côtés. **Enregistré** : [docs/test-deux-machines.mp4](test-deux-machines.mp4) (62 s) | ✅ |
 | E19 | **Vérification de l'IHM** (checklist ci-dessous) sur la vraie application, avec de **vrais clics de souris** et de vraies touches (Entrée, Alt+F4) envoyés par le système — outil `OutilVerificationIhm` | **36 vérifications sur 36 réussies**, après correction des 2 défauts décrits plus bas | ✅ |
-| E20 | **Vidéo de présentation** jouée de bout en bout sur les vrais clients (création, offres, refus, enchère automatique, alerte privée, anti-sniping, clôture, panne et retour du broker) — outil `OutilVideoDemo` | Scénario complet sans erreur ; vidéo commentée de 2 min 36 : [video-presentation.mp4](video-presentation.mp4) | ✅ |
+| E20 | **Vidéo de présentation** jouée de bout en bout sur les vrais clients (création, offres, refus, enchère automatique, alerte privée, anti-sniping, clôture, panne et retour du broker) — outil `OutilVideoDemo` | Scénario complet sans erreur ; vidéo commentée et sous-titrée de 2 min 48 : [video-presentation.mp4](video-presentation.mp4) | ✅ |
 
 ### Défauts trouvés et corrigés pendant la campagne
 

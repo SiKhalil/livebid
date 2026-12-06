@@ -1,8 +1,8 @@
 # LiveBid — Script de la vidéo (2 min 30)
 
-> **Vidéo enregistrée : [video-presentation.mp4](video-presentation.mp4)** (2 min 36, 1920 × 1080, légendes et **commentaire audio** en français). Elle suit ce déroulé : titre, architecture, puis les vrais clients d'alice et de bob côte à côte (création, offre, refus, enchère automatique, alerte privée, anti-sniping, clôture, panne du broker), et l'écran final.
+> **Vidéo enregistrée : [video-presentation.mp4](video-presentation.mp4)** (2 min 48, 1920 × 1080, **commentaire audio** et **sous-titres en direct** en français). Elle suit ce déroulé : titre, architecture, puis les vrais clients d'alice et de bob côte à côte (création, offre, refus, enchère automatique, alerte privée, anti-sniping, clôture, panne du broker), et l'écran final.
 > Elle a été jouée et filmée automatiquement par l'outil `OutilVideoDemo` (sources de test) : `java … OutilVideoDemo$Lanceur <ffmpeg.exe> <sortie.mp4> <dossier ActiveMQ>`, broker et serveur démarrés.
-> Le commentaire est une **voix de synthèse** (voix neuronale « Henri » de Microsoft, via `edge-tts`), pas la voix d'un membre de l'équipe. Le texte dit et son calage sur les scènes sont dans [`outils/narrer.py`](../outils/narrer.py) : chaque passage démarre avec sa légende, et l'image est brièvement figée quand un passage est plus long que sa scène.
+> Le commentaire a été **enregistré par Fattoum Mohamed Khalil**, puis monté avec [`outils/monter-voix.py`](../outils/monter-voix.py) : la voix est nettoyée (souffle, égalisation, compression, volume normalisé) et légèrement accélérée (× 1,08, sans changer la hauteur) ; chaque passage est calé sur sa scène, l'image étant brièvement figée quand un passage est plus long que sa scène. Les **sous-titres en direct** reprennent le texte dit, mot par mot, pour les personnes qui ne peuvent pas entendre le son.
 
 > Grille : **démonstration claire (2 pts)** + **architecture, justification des choix, interactions et répartition des rôles (2 pts)** + **dépôt à l'heure (1 pt)**. Une présentation sans démo ni recul technique vaut 0.
 > Durée imposée : **entre 2 et 3 minutes**. Visez 2 min 30 (≈ 330 mots parlés).

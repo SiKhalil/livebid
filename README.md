@@ -13,6 +13,8 @@ Compile le projet, démarre le broker ActiveMQ et le serveur, puis ouvre 3 clien
 
 ▶ **Vidéo de présentation commentée et sous-titrée** (2 min 48) : [docs/video-presentation.mp4](docs/video-presentation.mp4) — 📘 **Guide rapide** (lancer, tester sur plusieurs appareils) : [docs/GUIDE.md](docs/GUIDE.md)
 
+🎬 **Vidéo d'architecture** : [docs/livebid-architecture.mp4](docs/livebid-architecture.mp4)
+
 ## Le projet
 
 Plusieurs utilisateurs, chacun avec son client JavaFX, créent des enchères chronométrées et enchérissent en direct. Le serveur valide chaque offre de façon atomique ; les prix, prolongations et notifications (« vous avez été surenchéri », « vous avez gagné ») arrivent instantanément chez tous les clients concernés.
